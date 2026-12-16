@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Café Phasouk</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- ດຶງ Font Noto Sans Lao & Playfair Display ມາໃຊ້ງານ -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!-- Supabase JS Client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="guest">
+
+<!-- ===== ເຂົ້າສູ່ລະບົບ (Colonial Café & Boutique Hotel Style) ===== -->
+<div id="login">
+  <div class="login-showcase">
+    <div class="showcase-frame">
+      <div class="showcase-medallion">
+        <img src="logo.jpg" alt="Café Phasouk">
+      </div>
+      <div class="showcase-title">Café Phasouk</div>
+      <div class="showcase-ornament"><span></span><i>✦</i><span></span></div>
+      <div class="showcase-sub">COLONIAL FRENCH STYLE CAFÉ • VIENTIANE, LAOS</div>
+    </div>
+  </div>
+  <div class="login-panel">
+    <form class="login-card" id="login-form" autocomplete="off">
+      <div class="login-brand">
+        <div class="login-logo-box">
+          <img src="logo.jpg" alt="Café Phasouk">
+        </div>
+        <b>Café Phasouk</b>
+        <div class="login-divider"><span></span><i>✦</i><span></span></div>
+        <small>ຍິນດີຕ້ອນຮັບ • ເຂົ້າສູ່ລະບົບ</small>
+      </div>
+
+    <label class="fld">
+      <span>ຊື່ຜູ້ໃຊ້ງານ</span>
+      <div class="fld-wrap">
+        <span class="fld-lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span>
+        <input id="login-username" class="has-lead" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ປ້ອນຊື່ຜູ້ໃຊ້ງານ">
+      </div>
+    </label>
+    <label class="fld">
+      <span>ລະຫັດຜ່ານ</span>
+      <div class="fld-wrap">
+        <span class="fld-lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>
+        <input id="login-password" class="has-lead" type="password" autocomplete="new-password" placeholder="ປ້ອນລະຫັດຜ່ານ">
+        <button type="button" id="login-password-toggle" class="pw-eye" aria-label="ສະແດງລະຫັດຜ່ານ" aria-pressed="false">
+          <svg class="pw-eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+          <svg class="pw-eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 6.6A9.9 9.9 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3.5 4.3M6.2 8.2A17.7 17.7 0 0 0 2 12s3.6 6.5 10 6.5a9.9 9.9 0 0 0 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>
+        </button>
+      </div>
+    </label>
+
+    <div class="login-err" id="login-error"></div>
+    <button class="btn-solid btn-block" id="login-btn" type="submit">ເຂົ້າສູ່ລະບົບ</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== ເມນູດ້ານຂ້າງ (Sidebar) ===== -->
+<div class="nav-scrim" id="nav-scrim"></div>
+<aside class="side" id="side">
+  <div class="side-brand">
+    <div class="brand-logo-box">
+      <img src="logo.jpg" alt="Café Phasouk">
+    </div>
+    <div class="side-title">
+      <b>Café Phasouk</b>
+    </div>
+  </div>
+
+  <nav class="side-nav" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="pos">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6"/></svg></span>
+      ຂາຍໜ້າຮ້ານ
+      <span class="tag" id="cart-tag"></span>
+    </button>
+    <button role="tab" aria-selected="false" data-tab="orders">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span>
+      ປະຫວັດການຂາຍ
+    </button>
+    <button role="tab" aria-selected="false" data-tab="menu">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h11a3 3 0 0 1 3 3v15H7a3 3 0 0 1-3-3z"/><path d="M18 8h2v13H7"/><path d="M8 7h6M8 11h6"/></svg></span>
+      ເມນູແລະລາຄາ
+    </button>
+    <button role="tab" aria-selected="false" data-tab="settings">
+      <span class="ic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </span>
+      ການຕັ້ງຄ່າ
+    </button>
+  </nav>
+
+  <div class="side-status" title="ສະຖານະການເຊື່ອມຕໍ່ຖານຂໍ້ມູນ">
+    <span class="status-dot" id="db-status-dot"></span>
+    <span id="db-status-text">ໂໝດທົດລອງ (Demo)</span>
+  </div>
+
+  <div class="side-foot">
+    <div class="me">
+      <span class="me-av" id="me-initial">–</span>
+      <span class="me-info">
+        <b id="me-name">—</b>
+        <small id="me-role">—</small>
+      </span>
+    </div>
+    <button class="side-out" id="logout-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+      ອອກຈາກລະບົບ
+    </button>
+  </div>
+</aside>
+
+<!-- ===== ເນື້ອຫາຫຼັກ ===== -->
+<main class="main">
+  <div class="bar">
+    <button class="hamburger" id="nav-toggle" aria-label="ເປີດ / ປິດເມນູ" aria-expanded="false" aria-controls="side">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+
+    <!-- ແທັບໝວດໝູ່ຂອງໜ້າຂາຍ -->
+    <div class="cats" id="cats"></div>
+
+    <!-- ແຖບເຄື່ອງມືຂອງອີກສາມໜ້າ -->
+    <div class="bar-tools" id="bar-tools" hidden>
+      <h1 id="page-title">ປະຫວັດການຂາຍ</h1>
+      <div class="search" id="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="admin-search" placeholder="ຄົ້ນຫາ" aria-label="ຄົ້ນຫາ">
+      </div>
+      <button class="btn-solid" id="add-menu-btn" hidden>+ ເພີ່ມເມນູ</button>
+    </div>
+  </div>
+
+  <!-- ຂາຍໜ້າຮ້ານ -->
+  <section class="view" id="view-pos">
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- ປະຫວັດການຂາຍ -->
+  <section class="view pad" id="view-orders" hidden>
+    <div class="daybar">
+      <button class="day-nav" id="day-prev" type="button" aria-label="ມື້ກ່ອນໜ້າ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <input type="date" id="day-date" aria-label="ເລືອກວັນທີ">
+      <button class="day-nav" id="day-next" type="button" aria-label="ມື້ຕໍ່ໄປ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+      <button class="btn-line" id="day-today" type="button">ມື້ນີ້</button>
+      <span class="daybar-label" id="day-label"></span>
+      <div class="daybar-actions">
+        <button class="btn-line" id="day-all-btn" type="button">ທັງໝົດ</button>
+        <button class="btn-line" id="export-csv-btn" type="button">Export CSV</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <small id="stat-sales-label">ຍອດຂາຍມື້ນີ້</small>
+        <b id="stat-sales">0 ກີບ</b>
+      </div>
+      <div class="stat">
+        <small>ຈຳນວນບິນ</small>
+        <b id="stat-count">0</b>
+      </div>
+      <div class="stat">
+        <small>ສະເລ່ຍຕໍ່ບິນ</small>
+        <b id="stat-avg">0 ກີບ</b>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><span id="orders-head">ບິນຂອງມື້ນີ້</span> <span class="count" id="orders-count"></span></div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="l">ເວລາ</th>
+              <th class="l">ເລກທີບິນ</th>
+              <th class="l c-table">ໂຕະ / ລູກຄ້າ</th>
+              <th class="l c-items">ລາຍການ</th>
+              <th>ຊຳລະໂດຍ</th>
+              <th class="r">ຍອດລວມ</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="orders-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ເມນູແລະລາຄາ -->
+  <section class="view pad" id="view-menu" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div>ລາຍການເມນູ <span class="count" id="menu-count"></span></div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="c-img">ຮູບ</th>
+              <th class="l">ຊື່ເມນູ</th>
+              <th class="l c-cat">ໝວດໝູ່</th>
+              <th class="r">ລາຄາ</th>
+              <th>ສະຖານະ</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="menu-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ການຕັ້ງຄ່າ -->
+  <section class="view pad" id="view-settings" hidden>
+    <div class="settings-shell">
+      <!-- ແຖບເມນູຍ່ອຍດ້ານຊ້າຍ -->
+      <aside class="settings-nav" id="settings-nav">
+        <div class="settings-group-title">ພື້ນຖານ</div>
+        <button type="button" class="on" data-spane="tax">
+          <span>ພາສີ (VAT) &amp; ການຄິດໄລ່</span>
+        </button>
+        <button type="button" data-spane="qr">
+          <span>ການຊຳລະແບບ QR</span>
+          <span class="badge-new">ໃໝ່</span>
+        </button>
+        <button type="button" data-spane="shop">
+          <span>ຂໍ້ມູນຮ້ານຄ້າ</span>
+        </button>
+        <button type="button" data-spane="receipt">
+          <span>ຮູບແບບໃບບິນ &amp; ເຄື່ອງພິມ</span>
+        </button>
+        <button type="button" data-spane="account">
+          <span>ພະນັກງານ &amp; ລະຫັດຜ່ານ</span>
+        </button>
+        <div class="settings-group-title">ຖານຂໍ້ມູນ &amp; ລະບົບ</div>
+        <button type="button" data-spane="supabase">
+          <span>ເຊື່ອມຕໍ່ Supabase</span>
+        </button>
+      </aside>
+
+      <!-- ເນື້ອຫາດ້ານຂວາ -->
+      <div class="settings-content">
+        <!-- 1. ພາສີ (VAT) & ການຄິດໄລ່ -->
+        <div class="settings-pane" id="spane-tax">
+          <div class="settings-pane-head">
+            <h2>ພາສີ (VAT) &amp; ການຄິດໄລ່</h2>
+            <p>ຕັ້ງຄ່າການຄິດໄລ່ພາສີມູນຄ່າເພີ່ມ (ລາຄາເມນູລວມພາສີແລ້ວ)</p>
+          </div>
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <b>ພາສີ (VAT)</b>
+              <small>ເປີດ/ປິດ ການຄິດໄລ່ຖອດອາກອນ VAT ໃນໃບບິນ</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-vat-enabled" checked>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div style="margin-top:16px; max-width:260px;">
+            <label class="fld">
+              <span>ອັດຕາພາສີ VAT (%)</span>
+              <input id="cfg-vat-rate" type="number" min="0" max="100" step="0.5" value="10">
+            </label>
+          </div>
+          <div class="settings-actions">
+            <button type="button" class="btn-solid" id="save-tax-btn">ບັນທຶກ</button>
+          </div>
+        </div>
+
+        <!-- 2. ການຊຳລະແບບ QR -->
+        <div class="settings-pane" id="spane-qr" hidden>
+          <div class="settings-pane-head">
+            <h2>ການຊຳລະແບບ QR (BCEL One / ໂອນເງິນ)</h2>
+            <p>ອັບໂຫຼດຮູບ QR ຮັບເງິນຂອງຮ້ານເພື່ອສະແດງໃຫ້ລູກຄ້າສະແກນຕອນຊຳລະ</p>
+          </div>
+          <div class="pic">
+            <div class="qr-preview" id="cfg-qr-preview">ບໍ່ມີຮູບ QR</div>
+            <div class="pic-act">
+              <input id="cfg-qr-input" type="file" accept="image/*" hidden>
+              <button type="button" class="btn-solid" id="pick-qr-btn">ເລືອກຮູບ QR</button>
+              <button type="button" class="btn-line" id="clear-qr-btn" hidden>ລົບຮູບ QR</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. ຂໍ້ມູນຮ້ານຄ້າ -->
+        <div class="settings-pane" id="spane-shop" hidden>
+          <div class="settings-pane-head">
+            <h2>ຂໍ້ມູນຮ້ານຄ້າ</h2>
+            <p>ຂໍ້ມູນທີ່ຈະສະແດງຢູ່ຫົວໃບບິນຮັບເງິນ</p>
+          </div>
+          <form id="shop-form" style="max-width:460px;">
+            <label class="fld">
+              <span>ຊື່ຮ້ານ</span>
+              <input id="cfg-shop-name" placeholder="Café Phasouk">
+            </label>
+            <label class="fld">
+              <span>ເບີໂທ</span>
+              <input id="cfg-shop-phone" placeholder="020 5555 9999">
+            </label>
+            <label class="fld">
+              <span>ທີ່ຢູ່ຮ້ານ</span>
+              <input id="cfg-shop-address" placeholder="ນະຄອນຫຼວງວຽງຈັນ">
+            </label>
+            <div class="settings-actions">
+              <button type="submit" class="btn-solid">ບັນທຶກ</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 4. ຮູບແບບໃບບິນ & ເຄື່ອງພິມ -->
+        <div class="settings-pane" id="spane-receipt" hidden>
+          <div class="settings-pane-head">
+            <h2>ຮູບແບບໃບບິນ &amp; ເຄື່ອງພິມ</h2>
+            <p>ຕັ້ງຄ່າຂະໜາດເຈ້ຍ ແລະ ຂໍ້ຄວາມທ້າຍໃບບິນ</p>
+          </div>
+          <div style="max-width:460px;">
+            <label class="fld">
+              <span>ຂະໜາດເຈ້ຍເຄື່ອງພິມ (Thermal Paper)</span>
+              <select id="cfg-paper-size">
+                <option value="80mm">80mm (ມາດຕະຖານ)</option>
+                <option value="58mm">58mm (ຂະໜາດນ້ອຍ)</option>
+              </select>
+            </label>
+            <label class="fld">
+              <span>ຂໍ້ຄວາມທ້າຍໃບບິນ</span>
+              <input id="cfg-receipt-footer" placeholder="*** ຂອບໃຈທີ່ໃຊ້ບໍລິການ ***">
+            </label>
+            <div class="settings-actions">
+              <button type="button" class="btn-solid" id="save-receipt-btn">ບັນທຶກ</button>
+              <button type="button" class="btn-line" id="test-print-btn">ທົດສອບພິມບິນ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. ພະນັກງານ & ລະຫັດຜ່ານ -->
+        <div class="settings-pane" id="spane-account" hidden>
+          <div class="settings-pane-head">
+            <h2>ພະນັກງານ &amp; ລະຫັດຜ່ານ (Admin / Staff)</h2>
+            <p>ເພີ່ມ, ແກ້ໄຂ ຫຼື ລົບບັນຊີຜູ້ໃຊ້ງານ — ພະນັກງານ (Staff) ຈະເຂົ້າໄດ້ສະເພາະໜ້າຂາຍ ແລະ ປະຫວັດການຂາຍ</p>
+          </div>
+
+          <form id="user-form" class="user-form-box" autocomplete="off">
+            <input type="hidden" id="usr-edit-orig">
+            <div class="fld-2">
+              <label class="fld">
+                <span>ຊື່ຜູ້ໃຊ້ງານ (Username)</span>
+                <input id="usr-username" placeholder="ເຊັ່ນ: staff, somxay" autocomplete="off">
+              </label>
+              <label class="fld">
+                <span>ຊື່ພະນັກງານ (Display Name)</span>
+                <input id="usr-fullname" placeholder="ເຊັ່ນ: ພະນັກງານ 1" autocomplete="off">
+              </label>
+            </div>
+            <div class="fld-2" style="margin-top:12px;">
+              <label class="fld">
+                <span>ລະຫັດຜ່ານ (Password)</span>
+                <input id="usr-password" type="password" placeholder="ປ້ອນລະຫັດຜ່ານ" autocomplete="new-password">
+              </label>
+              <label class="fld">
+                <span>ສິດການໃຊ້ງານ (Role)</span>
+                <select id="usr-role">
+                  <option value="staff">ພະນັກງານ (Staff)</option>
+                  <option value="admin">ຜູ້ດູແລລະບົບ (Admin)</option>
+                </select>
+              </label>
+            </div>
+            <div class="settings-actions" style="margin-top:14px;">
+              <button type="submit" class="btn-solid" id="usr-save-btn">+ ເພີ່ມພະນັກງານ</button>
+              <button type="button" class="btn-line" id="usr-cancel-btn" hidden>ຍົກເລີກການແກ້ໄຂ</button>
+            </div>
+          </form>
+
+          <div class="panel" style="margin-top:20px; border:1px solid var(--line);">
+            <div class="panel-head">
+              <div>ລາຍຊື່ຜູ້ໃຊ້ງານທັງໝົດ <span class="count" id="users-count"></span></div>
+            </div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th class="l">Username</th>
+                    <th class="l">ຊື່ພະນັກງານ</th>
+                    <th>ສິດການໃຊ້ງານ</th>
+                    <th>ການຈັດການ</th>
+                  </tr>
+                </thead>
+                <tbody id="users-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. ເຊື່ອມຕໍ່ Supabase -->
+        <div class="settings-pane" id="spane-supabase" hidden>
+          <div class="settings-pane-head">
+            <h2>ເຊື່ອມຕໍ່ຖານຂໍ້ມູນ Supabase</h2>
+            <p>ໃສ່ Project URL ແລະ Anon Public Key ເພື່ອບັນທຶກຂໍ້ມູນຂຶ້ນ Cloud</p>
+          </div>
+          <form id="supabase-form" style="max-width:500px;">
+            <label class="fld">
+              <span>SUPABASE PROJECT URL</span>
+              <input id="cfg-supabase-url" placeholder="https://xyzcompany.supabase.co">
+            </label>
+            <label class="fld">
+              <span>SUPABASE ANON PUBLIC KEY</span>
+              <input id="cfg-supabase-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+            </label>
+            <div class="settings-actions">
+              <button type="submit" class="btn-solid" id="save-supabase-btn">ບັນທຶກ &amp; ເຊື່ອມຕໍ່</button>
+              <button type="button" class="btn-line" id="demo-mode-btn">ໃຊ້ໂໝດ Demo</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== ແຜງບິນ (Cart Section) ===== -->
+<aside class="bill" id="bill">
+  <div class="bill-top">
+    <span class="bill-where">ໃນຮ້ານ •</span>
+    <input id="table-no" placeholder="ລະບຸໂຕະ / ຊື່ລູກຄ້າ" aria-label="ໂຕະ / ຊື່ລູກຄ້າ">
+    <button type="button" class="bill-clear" id="clear-cart-btn" disabled>ລ້າງບິນ</button>
+  </div>
+
+  <div class="bill-card">
+    <div class="bill-items" id="bill-items"></div>
+
+    <div class="bill-sum" id="bill-sum" hidden>
+      <div><span>ຍອດກ່ອນພາສີ</span><b id="sum-net">0 ກີບ</b></div>
+      <div><span id="sum-vat-label">ພາສີມູນຄ່າເພີ່ມ (10%)</span><b id="sum-vat">0 ກີບ</b></div>
+      <div class="sum-note">ລາຄາເມນູລວມພາສີມູນຄ່າເພີ່ມແລ້ວ</div>
+    </div>
+  </div>
+
+  <div class="bill-foot">
+    <div class="bill-pay" id="bill-pay">
+      <button type="button" data-pay="ເງິນສົດ" class="on">ເງິນສົດ</button>
+      <button type="button" data-pay="ໂອນເງິນ">ໂອນເງິນ</button>
+    </div>
+    <button class="btn-solid btn-pay" id="checkout-btn" disabled>ຊຳລະເງິນ 0 ກີບ</button>
+  </div>
+</aside>
+
+<!-- ===== ເພີ່ມ / ແກ້ໄຂເມນູ ===== -->
+<div class="scrim" id="menu-modal">
+  <div class="dlg">
+    <div class="dlg-head">
+      <b id="menu-modal-title">ເພີ່ມເມນູ</b>
+      <button class="x" data-close="menu-modal" aria-label="ປິດ">✕</button>
+    </div>
+    <form class="dlg-body" id="menu-form">
+      <input type="hidden" id="menu-id">
+      <label class="fld"><span>ຊື່ເມນູ</span><input id="menu-name" placeholder="ເຊັ່ນ: ຊາເຢັນ"></label>
+      <div class="fld-2">
+        <label class="fld"><span>ໝວດໝູ່</span><input id="menu-category" list="cat-options" placeholder="ເຊັ່ນ: ເຄື່ອງດື່ມ"><datalist id="cat-options"></datalist></label>
+        <label class="fld"><span>ລາຄາ (ກີບ)</span><input id="menu-price" type="text" inputmode="numeric" placeholder="15,000"></label>
+      </div>
+      <div class="fld">
+        <span>ຮູບພາບເມນູ</span>
+        <div class="pic">
+          <div class="pic-box" id="image-preview">ບໍ່ມີຮູບ</div>
+          <div class="pic-act">
+            <input id="menu-image-input" type="file" accept="image/*" hidden>
+            <button type="button" class="btn-line" id="pick-image-btn">ເລືອກຮູບ</button>
+            <button type="button" class="btn-line" id="clear-image-btn" hidden>ເອົາຮູບອອກ</button>
+          </div>
+        </div>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="btn-line" data-close="menu-modal">ຍົກເລີກ</button>
+        <button type="submit" class="btn-solid" id="menu-save-btn">ບັນທຶກເມນູ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== ຢືນຢັນການຊຳລະເງິນ (Checkout Modal) ===== -->
+<div class="scrim" id="checkout-modal">
+  <div class="dlg dlg-sm">
+    <div class="dlg-head">
+      <b>ຢືນຢັນການຊຳລະເງິນ</b>
+      <button class="x" data-close="checkout-modal" aria-label="ປິດ">✕</button>
+    </div>
+    <div class="dlg-body">
+      <div class="order-detail-sum" style="margin-top:0; margin-bottom:14px;">
+        <div><span>ຍອດຊຳລະທັງໝົດ</span><b id="chk-total" style="color:var(--orange); font-size:16px;">0 ກີບ</b></div>
+        <div><span>ວິທີຊຳລະ</span><b id="chk-pay-method">ເງິນສົດ</b></div>
+      </div>
+
+      <div id="chk-cash-box">
+        <label class="fld">
+          <span>ຮັບເງິນສົດມາ (ກີບ)</span>
+          <input id="chk-received" type="text" inputmode="numeric" placeholder="0">
+        </label>
+        <div class="order-detail-sum" style="margin-top:10px;">
+          <div><span>ເງິນທອນ</span><b id="chk-change" style="color:var(--green);">0 ກີບ</b></div>
+        </div>
+      </div>
+
+      <div id="chk-qr-box" class="qr-checkout-box" hidden>
+        <img id="chk-qr-img" src="" alt="Bank QR">
+        <small style="color:var(--label)">ສະແກນ QR Code ເພື່ອໂອນເງິນ</small>
+      </div>
+
+      <div class="dlg-foot">
+        <button type="button" class="btn-line" id="chk-confirm-no-print">ບັນທຶກ (ບໍ່ພິມ)</button>
+        <button type="button" class="btn-solid" id="chk-confirm-print">ບັນທຶກ & ພິມບິນ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ລາຍລະອຽດບິນ (Order Detail Modal) ===== -->
+<div class="scrim" id="order-modal">
+  <div class="dlg">
+    <div class="dlg-head">
+      <b id="ord-detail-title">ລາຍລະອຽດບິນ</b>
+      <button class="x" data-close="order-modal" aria-label="ປິດ">✕</button>
+    </div>
+    <div class="dlg-body">
+      <div class="order-detail-meta">
+        <div><small>ວັນທີ & ເວລາ</small><b id="ord-detail-time">-</b></div>
+        <div><small>ໂຕະ / ລູກຄ້າ</small><b id="ord-detail-table">-</b></div>
+        <div><small>ຊຳລະໂດຍ</small><b id="ord-detail-pay">-</b></div>
+        <div><small>ພະນັກງານ</small><b id="ord-detail-cashier">Admin</b></div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="l">ລາຍການ</th>
+              <th class="r">ລາຄາ</th>
+              <th>ຈ/ນ</th>
+              <th class="r">ລວມ</th>
+            </tr>
+          </thead>
+          <tbody id="ord-detail-items"></tbody>
+        </table>
+      </div>
+      <div class="order-detail-sum">
+        <div><span>ຍອດກ່ອນພາສີ</span><b id="ord-detail-net">0 ກີບ</b></div>
+        <div><span>ພາສີມູນຄ່າເພີ່ມ (10%)</span><b id="ord-detail-vat">0 ກີບ</b></div>
+        <div class="grand"><span>ຍອດຊຳລະສຸດທິ</span><b id="ord-detail-total">0 ກີບ</b></div>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="btn-line" data-close="order-modal">ປິດ</button>
+        <button type="button" class="btn-solid" id="ord-reprint-btn">ພິມໃບບິນຄືນ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ຢືນຢັນການລົບເມນູ ===== -->
+<div class="scrim" id="delete-modal">
+  <div class="dlg dlg-sm">
+    <div class="dlg-head">
+      <b>ລົບເມນູ</b>
+      <button class="x" data-close="delete-modal" aria-label="ປິດ">✕</button>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-msg">ຕ້ອງການລົບ “<b id="delete-name"></b>” ອອກຈາກລະບົບແມ່ນຫຼືບໍ່?<br>ເມນູທີ່ລົບແລ້ວຈະບໍ່ສາມາດກູ້ຄືນໄດ້.</p>
+      <div class="dlg-foot">
+        <button type="button" class="btn-line" data-close="delete-modal">ຍົກເລີກ</button>
+        <button type="button" class="btn-danger" id="delete-confirm-btn">ລົບເມນູ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== THERMAL RECEIPT PRINT AREA (80mm) ===== -->
+<div id="receipt-print-area">
+  <div class="p-center">
+    <strong id="p-shop-name">Café Phasouk</strong><br>
+    <span id="p-shop-addr" style="font-size:11px;">ນະຄອນຫຼວງວຽງຈັນ</span><br>
+    <span id="p-shop-phone" style="font-size:11px;">Tel: 020 5555 9999</span>
+  </div>
+  <div class="p-hr"></div>
+  <div class="p-row"><span>ເລກບິນ:</span><strong id="p-order-id"></strong></div>
+  <div class="p-row"><span>ວັນທີ:</span><span id="p-date"></span></div>
+  <div class="p-row"><span>ໂຕະ/ລູກຄ້າ:</span><span id="p-table"></span></div>
+  <div class="p-hr"></div>
+  <table class="p-tbl">
+    <thead>
+      <tr><th>ລາຍການ</th><th class="c">ຈ/ນ</th><th class="r">ລວມ</th></tr>
+    </thead>
+    <tbody id="p-items"></tbody>
+  </table>
+  <div class="p-hr"></div>
+  <div class="p-row"><span>ຍອດກ່ອນພາສີ:</span><span id="p-net"></span></div>
+  <div class="p-row"><span>ພາສີ VAT (10%):</span><span id="p-vat"></span></div>
+  <div class="p-row p-total"><span>ຍອດສຸດທິ:</span><span id="p-total"></span></div>
+  <div class="p-row"><span>ຊຳລະໂດຍ:</span><span id="p-pay"></span></div>
+  <div class="p-row"><span>ຮັບເງິນ:</span><span id="p-received"></span></div>
+  <div class="p-row"><span>ເງິນທອນ:</span><span id="p-change"></span></div>
+  <div class="p-hr"></div>
+  <div class="p-center" id="p-footer" style="font-size:10px;">*** ຂອບໃຈທີ່ໃຊ້ບໍລິການ ***</div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
