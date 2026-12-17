@@ -139,6 +139,10 @@
       </div>
       <button class="btn-solid" id="add-menu-btn" hidden>+ ເພີ່ມເມນູ</button>
     </div>
+
+    <button type="button" class="btn-refresh" id="refresh-btn" title="ໂຫຼດຂໍ້ມູນໃໝ່" aria-label="ໂຫຼດຂໍ້ມູນໃໝ່">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
   </div>
 
   <!-- ຂາຍໜ້າຮ້ານ -->
@@ -202,6 +206,7 @@
 
   <!-- ເມນູແລະລາຄາ -->
   <section class="view pad" id="view-menu" hidden>
+    <div class="cats menu-cats" id="menu-cats"></div>
     <div class="panel">
       <div class="panel-head">
         <div>ລາຍການເມນູ <span class="count" id="menu-count"></span></div>
@@ -469,7 +474,11 @@
       <input type="hidden" id="menu-id">
       <label class="fld"><span>ຊື່ເມນູ</span><input id="menu-name" placeholder="ເຊັ່ນ: ຊາເຢັນ"></label>
       <div class="fld-2">
-        <label class="fld"><span>ໝວດໝູ່</span><input id="menu-category" list="cat-options" placeholder="ເຊັ່ນ: ເຄື່ອງດື່ມ"><datalist id="cat-options"></datalist></label>
+        <label class="fld">
+          <span>ໝວດໝູ່</span>
+          <select id="menu-category-select"></select>
+          <input id="menu-category" placeholder="ພິມຊື່ໝວດໝູ່ໃໝ່..." style="margin-top:8px;" hidden>
+        </label>
         <label class="fld"><span>ລາຄາ (ກີບ)</span><input id="menu-price" type="text" inputmode="numeric" placeholder="15,000"></label>
       </div>
       <div class="fld">
@@ -509,6 +518,14 @@
           <span>ຮັບເງິນສົດມາ (ກີບ)</span>
           <input id="chk-received" type="text" inputmode="numeric" placeholder="0">
         </label>
+        <div class="quick-cash" id="quick-cash">
+          <button type="button" data-cash="10000">10,000</button>
+          <button type="button" data-cash="20000">20,000</button>
+          <button type="button" data-cash="50000">50,000</button>
+          <button type="button" data-cash="100000">100,000</button>
+          <button type="button" class="qc-exact" data-cash="exact">ພໍດີຍອດ</button>
+          <button type="button" class="qc-clear" data-cash="clear">ລ້າງ (0)</button>
+        </div>
         <div class="order-detail-sum" style="margin-top:10px;">
           <div><span>ເງິນທອນ</span><b id="chk-change" style="color:var(--green);">0 ກີບ</b></div>
         </div>

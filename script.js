@@ -34,6 +34,23 @@ function toast(msg, kind) {
 function openModal(id) { $(id).classList.add('open'); }
 function closeModal(id) { $(id).classList.remove('open'); }
 
+function setBtnLoading(btn, busy, label) {
+  if (!btn) return;
+  if (busy) {
+    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.classList.add('is-busy');
+    btn.innerHTML = '<span class="spinner spinner-sm"></span><span>' + esc(label || 'ກຳລັງໂຫຼດ…') + '</span>';
+  } else {
+    btn.disabled = false;
+    btn.classList.remove('is-busy');
+    if (btn.dataset.origHtml !== undefined) {
+      btn.innerHTML = btn.dataset.origHtml;
+      delete btn.dataset.origHtml;
+    }
+  }
+}
+
 document.querySelectorAll('[data-close]').forEach(function (b) {
   b.addEventListener('click', function () { closeModal(b.dataset.close); });
 });
@@ -67,20 +84,21 @@ var IS_ONLINE = false;
 
 var ME = null;
 var CATEGORIES = [
-  { id: 'cat-1', name: 'ເຄື່ອງດື່ມ' },
-  { id: 'cat-2', name: 'ອາຫານ' },
-  { id: 'cat-3', name: 'ຂອງໃຊ້ທົ່ວໄປ' }
+  { id: 'cat-1', name: 'ເຄື່ອງດື່ມ (Beverages)' },
+  { id: 'cat-2', name: 'ອາຫານ (Food)' },
+  { id: 'cat-4', name: 'ອາຫານຫວ່າງ (Snacks)' },
+  { id: 'cat-3', name: 'ຂອງໃຊ້ທົ່ວໄປ (General)' }
 ];
 
 var DEMO_MENU = [
-  { id: 'p-0', name: 'ໝີ່ເຫຼືອງ', category: 'ອາຫານ', category_id: 'cat-2', price: 50000, active: true, image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=300' },
-  { id: 'p-1', name: 'ກາເຟເຢັນ (Iced Coffee)', category: 'ເຄື່ອງດື່ມ', category_id: 'cat-1', price: 25000, active: true, image: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?w=300' },
-  { id: 'p-2', name: 'ຊານົມໄຂ່ມຸກ (Bubble Tea)', category: 'ເຄື່ອງດື່ມ', category_id: 'cat-1', price: 22000, active: true, image: 'https://images.unsplash.com/photo-1558857563-b37df2dd4c23?w=300' },
-  { id: 'p-3', name: 'ນ້ຳດື່ມບໍລິສຸດ 500ml', category: 'ເຄື່ອງດື່ມ', category_id: 'cat-1', price: 5000, active: true, image: 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=300' },
-  { id: 'p-4', name: 'ເຂົ້າໜົມປັງ ປາເຕ້', category: 'ອາຫານ', category_id: 'cat-2', price: 30000, active: true, image: 'https://images.unsplash.com/photo-1509722747041-616f39b57569?w=300' },
-  { id: 'p-5', name: 'ມັນຝຣັ່ງທອດ Lay\'s', category: 'ອາຫານ', category_id: 'cat-2', price: 15000, active: true, image: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=300' },
-  { id: 'p-6', name: 'ມາມ່າ ຕົ້ມຍຳກຸ້ງ', category: 'ອາຫານ', category_id: 'cat-2', price: 8000, active: true, image: 'https://images.unsplash.com/photo-1612927601601-6638404737ce?w=300' },
-  { id: 'p-7', name: 'ເຈ້ຍທິຊຊູ (Tissue)', category: 'ຂອງໃຊ້ທົ່ວໄປ', category_id: 'cat-3', price: 7000, active: true, image: 'https://images.unsplash.com/photo-1584556812952-905ffd0c611a?w=300' }
+  { id: 'p-0', name: 'ໝີ່ເຫຼືອງ', category: 'ອາຫານ (Food)', category_id: 'cat-2', price: 50000, active: true, image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=300' },
+  { id: 'p-1', name: 'ກາເຟເຢັນ (Iced Coffee)', category: 'ເຄື່ອງດື່ມ (Beverages)', category_id: 'cat-1', price: 25000, active: true, image: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?w=300' },
+  { id: 'p-2', name: 'ຊານົມໄຂ່ມຸກ (Bubble Tea)', category: 'ເຄື່ອງດື່ມ (Beverages)', category_id: 'cat-1', price: 22000, active: true, image: 'https://images.unsplash.com/photo-1558857563-b37df2dd4c23?w=300' },
+  { id: 'p-3', name: 'ນ້ຳດື່ມບໍລິສຸດ 500ml', category: 'ເຄື່ອງດື່ມ (Beverages)', category_id: 'cat-1', price: 5000, active: true, image: 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=300' },
+  { id: 'p-4', name: 'ເຂົ້າໜົມປັງ ປາເຕ້', category: 'ອາຫານຫວ່າງ (Snacks)', category_id: 'cat-4', price: 30000, active: true, image: 'https://images.unsplash.com/photo-1509722747041-616f39b57569?w=300' },
+  { id: 'p-5', name: 'ມັນຝຣັ່ງທອດ Lay\'s', category: 'ອາຫານຫວ່າງ (Snacks)', category_id: 'cat-4', price: 15000, active: true, image: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=300' },
+  { id: 'p-6', name: 'ມາມ່າ ຕົ້ມຍຳກຸ້ງ', category: 'ອາຫານ (Food)', category_id: 'cat-2', price: 8000, active: true, image: 'https://images.unsplash.com/photo-1612927601601-6638404737ce?w=300' },
+  { id: 'p-7', name: 'ເຈ້ຍທິຊຊູ (Tissue)', category: 'ຂອງໃຊ້ທົ່ວໄປ (General)', category_id: 'cat-3', price: 7000, active: true, image: 'https://images.unsplash.com/photo-1584556812952-905ffd0c611a?w=300' }
 ];
 
 var MENU = [];
@@ -395,9 +413,14 @@ $('login-form').addEventListener('submit', function (e) {
     return;
   }
 
-  ME = { username: found.username, name: found.name || found.username, role: found.role || 'staff' };
-  saveSession();
-  enterApp(false);
+  var loginBtn = $('login-btn');
+  setBtnLoading(loginBtn, true, 'ກຳລັງເຂົ້າສູ່ລະບົບ…');
+  setTimeout(function () {
+    setBtnLoading(loginBtn, false);
+    ME = { username: found.username, name: found.name || found.username, role: found.role || 'staff' };
+    saveSession();
+    enterApp(false);
+  }, 350);
 });
 
 function enterApp(silent) {
@@ -523,13 +546,24 @@ function updateDbStatusUI(connected) {
   if (txt) txt.textContent = connected ? 'Supabase Cloud (ອອນລາຍ)' : 'ໂໝດທົດລອງ (Demo)';
 }
 
-var DEFAULT_SUPABASE_URL = 'https://smwardpgisbuoddawfqu.supabase.co';
-var DEFAULT_SUPABASE_KEY = 'sb_publishable_wOePxXzZ5eD4Ar0Hn6me5g_NzMkSv81';
+var DEFAULT_SUPABASE_URL = 'https://ywregdnjroribpjkoklh.supabase.co';
+var DEFAULT_SUPABASE_KEY = 'sb_publishable_sNKgcdfvh6ONal9QPO9XmA_SXE2pvSt';
 
 function initSupabaseFromStorage() {
   var isDemoForced = localStorage.getItem('pos_demo_mode') === 'true';
-  var url = localStorage.getItem('supabase_url') || (isDemoForced ? '' : DEFAULT_SUPABASE_URL);
-  var key = localStorage.getItem('supabase_key') || (isDemoForced ? '' : DEFAULT_SUPABASE_KEY);
+  var savedUrl = localStorage.getItem('supabase_url') || '';
+  var savedKey = localStorage.getItem('supabase_key') || '';
+
+  // Auto-migrate from old Sydney project to new Singapore project
+  if (savedUrl === 'https://smwardpgisbuoddawfqu.supabase.co') {
+    savedUrl = DEFAULT_SUPABASE_URL;
+    savedKey = DEFAULT_SUPABASE_KEY;
+    localStorage.setItem('supabase_url', savedUrl);
+    localStorage.setItem('supabase_key', savedKey);
+  }
+
+  var url = savedUrl || (isDemoForced ? '' : DEFAULT_SUPABASE_URL);
+  var key = savedKey || (isDemoForced ? '' : DEFAULT_SUPABASE_KEY);
   if ($('cfg-supabase-url')) $('cfg-supabase-url').value = url;
   if ($('cfg-supabase-key')) $('cfg-supabase-key').value = key;
 
@@ -546,6 +580,8 @@ function connectToSupabase(url, key, showNotify) {
     toast('ກະລຸນາໃສ່ URL ແລະ Key ໃຫ້ຄົບຖ້ວນ', 'err');
     return;
   }
+  var saveSupBtn = $('save-supabase-btn');
+  if (showNotify) setBtnLoading(saveSupBtn, true, 'ກຳລັງເຊື່ອມຕໍ່…');
   try {
     SUPABASE_CLIENT = window.supabase.createClient(url, key);
     SUPABASE_CLIENT.from('products').select('id').limit(1).then(function (res) {
@@ -554,18 +590,27 @@ function connectToSupabase(url, key, showNotify) {
       localStorage.setItem('supabase_url', url);
       localStorage.setItem('supabase_key', key);
       updateDbStatusUI(true);
-      if (showNotify) toast('ເຊື່ອມຕໍ່ Supabase ສຳເລັດ!');
+      if (showNotify) {
+        setBtnLoading(saveSupBtn, false);
+        toast('ເຊື່ອມຕໍ່ Supabase ສຳເລັດ!');
+      }
       loadMenu();
       syncUsersFromSupabase();
     }).catch(function (err) {
       console.error(err);
       updateDbStatusUI(false);
-      if (showNotify) toast('ເຊື່ອມຕໍ່ Supabase ລົ້ມເຫຼວ: ' + (err.message || err), 'err');
+      if (showNotify) {
+        setBtnLoading(saveSupBtn, false);
+        toast('ເຊື່ອມຕໍ່ Supabase ລົ້ມເຫຼວ: ' + (err.message || err), 'err');
+      }
       loadMenu();
     });
   } catch (err) {
     updateDbStatusUI(false);
-    if (showNotify) toast('URL ຫຼື Key ບໍ່ຖືກຕ້ອງ', 'err');
+    if (showNotify) {
+      setBtnLoading(saveSupBtn, false);
+      toast('URL ຫຼື Key ບໍ່ຖືກຕ້ອງ', 'err');
+    }
     loadMenu();
   }
 }
@@ -1137,14 +1182,17 @@ function openCheckoutModal() {
   $('chk-qr-box').hidden = isCash;
 
   if (isCash) {
-    $('chk-received').value = total > 0 ? Number(total).toLocaleString('en-US') : '0';
+    $('chk-received').value = '0';
     updateCheckoutChange();
   } else {
     $('chk-qr-img').src = SHOP_INFO.bankQr || DEFAULT_QR_URL;
   }
 
   openModal('checkout-modal');
-  if (isCash) $('chk-received').focus();
+  if (isCash) {
+    $('chk-received').focus();
+    $('chk-received').select();
+  }
 }
 
 function updateCheckoutChange() {
@@ -1158,6 +1206,25 @@ $('chk-received').addEventListener('input', function () {
   formatNumberInput(this);
   updateCheckoutChange();
 });
+
+if ($('quick-cash')) {
+  $('quick-cash').querySelectorAll('button[data-cash]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var val = btn.dataset.cash;
+      var next = 0;
+      if (val === 'clear') {
+        next = 0;
+      } else if (val === 'exact') {
+        next = cartTotal();
+      } else {
+        next = parseFormattedNumber($('chk-received').value) + Number(val);
+      }
+      $('chk-received').value = next > 0 ? next.toLocaleString('en-US') : '0';
+      updateCheckoutChange();
+    });
+  });
+}
+
 $('checkout-btn').addEventListener('click', openCheckoutModal);
 
 function completeCheckout(shouldPrint) {
@@ -1179,13 +1246,15 @@ function completeCheckout(shouldPrint) {
   var orderNo = 'INV-' + Date.now().toString().slice(-6);
   var itemsCopy = CART.map(function (c) { return { id: c.id, name: c.name, price: c.price, qty: c.qty }; });
 
-  $('chk-confirm-print').disabled = true;
-  $('chk-confirm-no-print').disabled = true;
+  var activeChkBtn = shouldPrint ? $('chk-confirm-print') : $('chk-confirm-no-print');
+  var otherChkBtn = shouldPrint ? $('chk-confirm-no-print') : $('chk-confirm-print');
+  setBtnLoading(activeChkBtn, true, 'ກຳລັງບັນທຶກບິນ…');
+  if (otherChkBtn) otherChkBtn.disabled = true;
 
   var finalizeUI = function () {
     closeModal('checkout-modal');
-    $('chk-confirm-print').disabled = false;
-    $('chk-confirm-no-print').disabled = false;
+    setBtnLoading(activeChkBtn, false);
+    if (otherChkBtn) otherChkBtn.disabled = false;
 
     if (shouldPrint) {
       printReceipt({
@@ -1262,8 +1331,8 @@ function completeCheckout(shouldPrint) {
     })
     .catch(function (err) {
       console.error(err);
-      $('chk-confirm-print').disabled = false;
-      $('chk-confirm-no-print').disabled = false;
+      setBtnLoading(activeChkBtn, false);
+      if (otherChkBtn) otherChkBtn.disabled = false;
       toast('ບັນທຶກບິນລົ້ມເຫຼວ: ' + (err.message || err), 'err');
     });
 }
@@ -1425,15 +1494,88 @@ $('ord-reprint-btn').addEventListener('click', function () {
 });
 
 /* ---------- ເມນູແລະລາຄາ (Menu Management) ---------- */
-function renderCatOptions() {
+function renderCatOptions(selectedCat) {
   var all = [];
-  MENU.forEach(function (m) { if (m.category && all.indexOf(m.category) < 0) all.push(m.category); });
-  $('cat-options').innerHTML = all.map(function (c) {
-    return '<option value="' + esc(c) + '"></option>';
-  }).join('');
+  CATEGORIES.forEach(function (c) {
+    if (c && c.name && all.indexOf(c.name) < 0) all.push(c.name);
+  });
+  MENU.forEach(function (m) {
+    if (m && m.category && all.indexOf(m.category) < 0) all.push(m.category);
+  });
+  if (!all.length) {
+    all = ['ເຄື່ອງດື່ມ', 'ອາຫານ', 'ຂອງຫວານ'];
+  }
+
+  var sel = $('menu-category-select');
+  if (!sel) return;
+  var html = all.map(function (c) {
+    return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+  }).join('') + '<option value="__new__">+ ເພີ່ມໝວດໝູ່ໃໝ່...</option>';
+  sel.innerHTML = html;
+
+  if (selectedCat && all.indexOf(selectedCat) >= 0) {
+    sel.value = selectedCat;
+    $('menu-category').hidden = true;
+    $('menu-category').value = '';
+  } else if (selectedCat) {
+    sel.value = '__new__';
+    $('menu-category').hidden = false;
+    $('menu-category').value = selectedCat;
+  } else {
+    sel.value = all[0];
+    $('menu-category').hidden = true;
+    $('menu-category').value = '';
+  }
+}
+
+if ($('menu-category-select')) {
+  $('menu-category-select').addEventListener('change', function () {
+    var isNew = this.value === '__new__';
+    $('menu-category').hidden = !isNew;
+    if (isNew) {
+      $('menu-category').value = '';
+      $('menu-category').focus();
+    }
+  });
+}
+
+var MENU_CATEGORY = 'all';
+
+function renderMenuCats() {
+  var box = $('menu-cats');
+  if (!box) return;
+
+  var cats = [];
+  CATEGORIES.forEach(function (c) {
+    if (c && c.name && cats.indexOf(c.name) < 0) cats.push(c.name);
+  });
+  MENU.forEach(function (m) {
+    if (m && m.category && cats.indexOf(m.category) < 0) cats.push(m.category);
+  });
+  if (MENU_CATEGORY !== 'all' && cats.indexOf(MENU_CATEGORY) < 0) MENU_CATEGORY = 'all';
+
+  box.innerHTML = '';
+  ['all'].concat(cats).forEach(function (c) {
+    var count = c === 'all'
+      ? MENU.length
+      : MENU.filter(function (m) { return m.category === c; }).length;
+    if (c !== 'all' && count === 0) return;
+
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = MENU_CATEGORY === c ? 'on' : '';
+    b.textContent = (c === 'all' ? 'ທັງໝົດ' : c) + ' (' + count + ')';
+    b.addEventListener('click', function () {
+      MENU_CATEGORY = c;
+      renderMenuTable();
+    });
+    box.appendChild(b);
+  });
 }
 
 function renderMenuTable() {
+  renderMenuCats();
+
   var body = $('menu-rows');
   if (LOADING_MENU && !MENU.length) {
     $('menu-count').textContent = '';
@@ -1443,7 +1585,9 @@ function renderMenuTable() {
 
   var q = TAB === 'menu' ? $('admin-search').value.trim().toLowerCase() : '';
   var list = MENU.filter(function (m) {
-    return !q || (m.name + ' ' + m.category).toLowerCase().indexOf(q) >= 0;
+    var matchCat = MENU_CATEGORY === 'all' || m.category === MENU_CATEGORY;
+    var matchQ = !q || (m.name + ' ' + m.category).toLowerCase().indexOf(q) >= 0;
+    return matchCat && matchQ;
   });
 
   $('menu-count').textContent = list.length + ' ລາຍການ';
@@ -1455,20 +1599,43 @@ function renderMenuTable() {
     return;
   }
 
-  body.innerHTML = list.map(function (m) {
-    var pic = picTag(m.image, m.name);
-    return '<tr>'
-      + '<td class="c-img"><span class="t-pic">' + pic + '</span></td>'
-      + '<td class="l t-name">' + esc(m.name) + '</td>'
-      + '<td class="l c-cat t-sub">' + esc(m.category) + '</td>'
-      + '<td class="r t-money">' + kip(m.price) + '</td>'
-      + '<td><span class="pill ' + (m.active ? 'p-on' : 'p-off') + '">' + (m.active ? 'ເປີດຂາຍ' : 'ປິດຂາຍ') + '</span></td>'
-      + '<td><span class="acts">'
-      + '<button class="mini" data-act="edit" data-id="' + esc(m.id) + '">ແກ້ໄຂ</button>'
-      + '<button class="mini ' + (m.active ? 'warn' : 'go') + '" data-act="toggle" data-id="' + esc(m.id) + '">' + (m.active ? 'ປິດຂາຍ' : 'ເປີດຂາຍ') + '</button>'
-      + '<button class="mini danger" data-act="delete" data-id="' + esc(m.id) + '">ລົບ</button>'
-      + '</span></td></tr>';
-  }).join('');
+  // Group items by category for clean, organized viewing
+  var groupOrder = [];
+  var groups = {};
+  list.forEach(function (m) {
+    var catName = m.category || 'ທົ່ວໄປ';
+    if (!groups[catName]) {
+      groups[catName] = [];
+      groupOrder.push(catName);
+    }
+    groups[catName].push(m);
+  });
+
+  var rowsHtml = '';
+  groupOrder.forEach(function (catName) {
+    var items = groups[catName].slice().sort(function (a, b) { return b.price - a.price; });
+    rowsHtml += '<tr class="cat-group-row"><td colspan="6">'
+      + esc(catName)
+      + '<span class="cat-group-badge">' + items.length + ' ລາຍການ</span>'
+      + '</td></tr>';
+
+    items.forEach(function (m) {
+      var pic = picTag(m.image, m.name);
+      rowsHtml += '<tr>'
+        + '<td class="c-img"><span class="t-pic">' + pic + '</span></td>'
+        + '<td class="l t-name">' + esc(m.name) + '</td>'
+        + '<td class="l c-cat t-sub">' + esc(m.category) + '</td>'
+        + '<td class="r t-money">' + kip(m.price) + '</td>'
+        + '<td><span class="pill ' + (m.active ? 'p-on' : 'p-off') + '">' + (m.active ? 'ເປີດຂາຍ' : 'ປິດຂາຍ') + '</span></td>'
+        + '<td><span class="acts">'
+        + '<button class="mini" data-act="edit" data-id="' + esc(m.id) + '">ແກ້ໄຂ</button>'
+        + '<button class="mini ' + (m.active ? 'warn' : 'go') + '" data-act="toggle" data-id="' + esc(m.id) + '">' + (m.active ? 'ປິດຂາຍ' : 'ເປີດຂາຍ') + '</button>'
+        + '<button class="mini danger" data-act="delete" data-id="' + esc(m.id) + '">ລົບ</button>'
+        + '</span></td></tr>';
+    });
+  });
+
+  body.innerHTML = rowsHtml;
 
   body.querySelectorAll('button[data-act]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -1498,7 +1665,7 @@ function openMenuForm(item) {
 
   $('menu-id').value = item ? item.id : '';
   $('menu-name').value = item ? item.name : '';
-  $('menu-category').value = item ? item.category : '';
+  renderCatOptions(item ? item.category : '');
   $('menu-price').value = (item && item.price !== undefined && item.price !== '') ? Number(item.price).toLocaleString('en-US') : '';
   setPreview(item ? item.image : '');
 
@@ -1584,7 +1751,8 @@ $('menu-form').addEventListener('submit', function (e) {
 
   var id = $('menu-id').value;
   var name = $('menu-name').value.trim();
-  var category = $('menu-category').value.trim();
+  var selCat = $('menu-category-select') ? $('menu-category-select').value : '__new__';
+  var category = (selCat === '__new__') ? $('menu-category').value.trim() : selCat;
   var priceRaw = $('menu-price').value.replace(/[^0-9]/g, '');
   var price = Number(priceRaw);
 
@@ -1597,8 +1765,7 @@ $('menu-form').addEventListener('submit', function (e) {
   var finalImg = PENDING_IMAGE ? PENDING_IMAGE : (CLEAR_IMAGE ? '' : (existing ? existing.image : ''));
 
   var btn = $('menu-save-btn');
-  btn.disabled = true;
-  btn.textContent = 'ກຳລັງບັນທຶກ…';
+  setBtnLoading(btn, true, 'ກຳລັງບັນທຶກ…');
 
   ensureCategoryId(category).then(function (catId) {
     if (!IS_ONLINE || !SUPABASE_CLIENT) {
@@ -1648,8 +1815,7 @@ $('menu-form').addEventListener('submit', function (e) {
     console.error(err);
     toast('ບັນທຶກບໍ່ສຳເລັດ: ' + (err.message || err), 'err');
   }).finally(function () {
-    btn.disabled = false;
-    btn.textContent = 'ບັນທຶກເມນູ';
+    setBtnLoading(btn, false);
   });
 });
 
@@ -1685,12 +1851,10 @@ $('delete-confirm-btn').addEventListener('click', function () {
   if (!DELETE_TARGET) return;
   var item = DELETE_TARGET;
   var btn = this;
-  btn.disabled = true;
-  btn.textContent = 'ກຳລັງລົບ…';
+  setBtnLoading(btn, true, 'ກຳລັງລົບ…');
 
   var done = function () {
-    btn.disabled = false;
-    btn.textContent = 'ລົບເມນູ';
+    setBtnLoading(btn, false);
     DELETE_TARGET = null;
     closeModal('delete-modal');
     loadMenu().then(dropMissingFromCart);
@@ -1723,6 +1887,28 @@ function dropMissingFromCart() {
   if (CART.length !== before) renderBill();
 }
 
+/* ---------- ປຸ່ມ Refresh / ໂຫຼດຂໍ້ມູນໃໝ່ ---------- */
+if ($('refresh-btn')) {
+  $('refresh-btn').addEventListener('click', function () {
+    var btn = this;
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.classList.add('is-busy');
+
+    var jobs = [loadMenu()];
+    if (TAB === 'orders' || ORDERS_DATE) jobs.push(loadOrders(ORDERS_DATE || ymd(new Date())));
+    syncUsersFromSupabase();
+
+    Promise.all(jobs).finally(function () {
+      setTimeout(function () {
+        btn.disabled = false;
+        btn.classList.remove('is-busy');
+        toast('ໂຫຼດຂໍ້ມູນຫຼ້າສຸດສຳເລັດ');
+      }, 300);
+    });
+  });
+}
+
 /* ---------- ເລີ່ມຕົ້ນເຮັດວຽກ (Initialization) ---------- */
 initDemoOrders();
 loadUsers();
@@ -1732,8 +1918,16 @@ loadShopSettings();
 (function preloadStaffFromSupabase() {
   try {
     var isDemo = localStorage.getItem('pos_demo_mode') === 'true';
-    var u = localStorage.getItem('supabase_url') || (isDemo ? '' : DEFAULT_SUPABASE_URL);
-    var k = localStorage.getItem('supabase_key') || (isDemo ? '' : DEFAULT_SUPABASE_KEY);
+    var su = localStorage.getItem('supabase_url') || '';
+    var sk = localStorage.getItem('supabase_key') || '';
+    if (su === 'https://smwardpgisbuoddawfqu.supabase.co') {
+      su = DEFAULT_SUPABASE_URL;
+      sk = DEFAULT_SUPABASE_KEY;
+      localStorage.setItem('supabase_url', su);
+      localStorage.setItem('supabase_key', sk);
+    }
+    var u = su || (isDemo ? '' : DEFAULT_SUPABASE_URL);
+    var k = sk || (isDemo ? '' : DEFAULT_SUPABASE_KEY);
     if (!isDemo && u && k && window.supabase) {
       var tmpClient = window.supabase.createClient(u, k);
       tmpClient.from('staff_users').select('*').order('created_at', { ascending: true })
