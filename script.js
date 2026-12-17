@@ -661,8 +661,25 @@ function resetUserForm() {
   $('user-form').reset();
   $('usr-edit-orig').value = '';
   $('usr-username').disabled = false;
+  if ($('usr-password')) $('usr-password').type = 'password';
+  if ($('usr-password-toggle')) {
+    $('usr-password-toggle').setAttribute('aria-pressed', 'false');
+    $('usr-password-toggle').setAttribute('aria-label', 'ສະແດງລະຫັດຜ່ານ');
+  }
   $('usr-save-btn').textContent = '+ ເພີ່ມພະນັກງານ';
   $('usr-cancel-btn').hidden = true;
+}
+
+if ($('usr-password-toggle')) {
+  $('usr-password-toggle').addEventListener('click', function () {
+    var input = $('usr-password');
+    if (!input) return;
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    this.setAttribute('aria-pressed', show ? 'true' : 'false');
+    this.setAttribute('aria-label', show ? 'ເຊື່ອງລະຫັດຜ່ານ' : 'ສະແດງລະຫັດຜ່ານ');
+    input.focus();
+  });
 }
 
 function renderUsersTable() {
