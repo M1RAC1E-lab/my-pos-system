@@ -1816,10 +1816,11 @@ body.no-bill .main { margin-right: 0; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast.err  { background: var(--red); }
 
-/* ── Thermal Print Area ─────────────────────────────────────── */
+/* ── Thermal Print Area (Lao Tax Invoice Style) ─────────────── */
 #receipt-print-area { display: none; }
 
 @media print {
+  @page { margin: 0; }
   body * { visibility: hidden !important; }
   #receipt-print-area,
   #receipt-print-area * { visibility: visible !important; }
@@ -1829,21 +1830,119 @@ body.no-bill .main { margin-right: 0; }
     left: 0;
     top: 0;
     width: 80mm;
-    padding: 4mm;
+    padding: 4mm 4.5mm 6mm;
     background: #fff;
     color: #000;
-    font-size: 12px;
-    line-height: 1.4;
+    font-family: 'Noto Sans Lao', sans-serif;
+    font-size: 11px;
+    line-height: 1.45;
   }
   .p-center { text-align: center; }
-  .p-hr { border-top: 1px dashed #666; margin: 6px 0; }
-  .p-row { display: flex; justify-content: space-between; font-size: 11px; }
-  .p-tbl { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 11px; }
-  .p-tbl th, .p-tbl td { padding: 2px 0; }
-  .p-tbl th { border-bottom: 1px solid #666; text-align: left; }
-  .p-tbl .r { text-align: right; }
-  .p-tbl .c { text-align: center; }
-  .p-total { font-size: 14px; font-weight: 700; margin-top: 4px; }
+  .p-logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    margin: 0 auto 5px;
+    filter: grayscale(100%) contrast(1.25);
+  }
+  .p-title {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .p-shop-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .p-sub {
+    font-size: 10.5px;
+    line-height: 1.4;
+  }
+  .p-sub[hidden] { display: none !important; }
+  .p-line {
+    border-top: 1px solid #000;
+    margin: 6px 0;
+  }
+  .p-dotline {
+    border-top: 1px dotted #000;
+    margin: 6px 0 4px;
+  }
+  .p-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5px;
+    font-size: 10.5px;
+  }
+  .p-meta-row {
+    display: grid;
+    grid-template-columns: 82px 1fr;
+    gap: 6px;
+  }
+  .p-sec-title {
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .p-items {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .p-item-name {
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .p-item-calc {
+    display: flex;
+    justify-content: space-between;
+    padding-left: 10px;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .p-units {
+    font-size: 10.5px;
+    margin-bottom: 4px;
+  }
+  .p-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .p-sum-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .p-sum-row span:first-child {
+    text-align: right;
+  }
+  .p-sum-row span:last-child {
+    min-width: 78px;
+    text-align: right;
+  }
+  .p-sum-row.p-grand {
+    font-size: 12.5px;
+    font-weight: 700;
+    margin: 2px 0;
+  }
+  .p-foot {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .p-foot-main {
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .p-hours {
+    font-size: 10.5px;
+    font-weight: 600;
+  }
 }
 
 /* ── ສຳລັບໜ້າຈໍນ້ອຍ (Responsive) ──────────────────────────── */

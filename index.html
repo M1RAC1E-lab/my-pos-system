@@ -321,6 +321,10 @@
               <span>ທີ່ຢູ່ຮ້ານ</span>
               <input id="cfg-shop-address" placeholder="ນະຄອນຫຼວງວຽງຈັນ">
             </label>
+            <label class="fld">
+              <span>ເລກປະຈຳຕົວຜູ້ເສຍອາກອນ (TIN - ຖ້າມີ)</span>
+              <input id="cfg-shop-tin" placeholder="ເຊັ່ນ: 752063529000">
+            </label>
             <div class="settings-actions">
               <button type="submit" class="btn-solid">ບັນທຶກ</button>
             </div>
@@ -343,7 +347,11 @@
             </label>
             <label class="fld">
               <span>ຂໍ້ຄວາມທ້າຍໃບບິນ</span>
-              <input id="cfg-receipt-footer" placeholder="*** ຂອບໃຈທີ່ໃຊ້ບໍລິການ ***">
+              <input id="cfg-receipt-footer" placeholder="ຂໍຂອບໃຈ ທີ່ມາໃຊ້ບໍລິການ">
+            </label>
+            <label class="fld">
+              <span>ເວລາເປີດ-ປິດບໍລິການ</span>
+              <input id="cfg-shop-hours" placeholder="ເປີດບໍລິການທຸກໆມື້ ເລີ່ມເວລາ 07:30 - 21:00 ໂມງ">
             </label>
             <div class="settings-actions">
               <button type="button" class="btn-solid" id="save-receipt-btn">ບັນທຶກ</button>
@@ -607,33 +615,53 @@
   </div>
 </div>
 
-<!-- ===== THERMAL RECEIPT PRINT AREA (80mm) ===== -->
+<!-- ===== THERMAL RECEIPT PRINT AREA (Lao Tax Invoice 80mm / 58mm) ===== -->
 <div id="receipt-print-area">
-  <div class="p-center">
-    <strong id="p-shop-name">Café Phasouk</strong><br>
-    <span id="p-shop-addr" style="font-size:11px;">ນະຄອນຫຼວງວຽງຈັນ</span><br>
-    <span id="p-shop-phone" style="font-size:11px;">Tel: 020 5555 9999</span>
+  <div class="p-center p-header">
+    <img class="p-logo" src="logo.jpg" alt="Logo">
+    <div class="p-title">ບິນເກັບເງິນອາກອນມູນຄ່າເພີ່ມ / Tax Invoice</div>
+    <div class="p-shop-name" id="p-shop-name">Café Phasouk</div>
+    <div class="p-sub" id="p-shop-addr">ນະຄອນຫຼວງວຽງຈັນ, ສປປ ລາວ</div>
+    <div class="p-sub" id="p-shop-phone">Tel : 020 5555 9999</div>
+    <div class="p-sub" id="p-shop-tin" hidden></div>
+    <div class="p-sub" id="p-cashier">ພະນັກງານຂາຍ : Admin</div>
   </div>
-  <div class="p-hr"></div>
-  <div class="p-row"><span>ເລກບິນ:</span><strong id="p-order-id"></strong></div>
-  <div class="p-row"><span>ວັນທີ:</span><span id="p-date"></span></div>
-  <div class="p-row"><span>ໂຕະ/ລູກຄ້າ:</span><span id="p-table"></span></div>
-  <div class="p-hr"></div>
-  <table class="p-tbl">
-    <thead>
-      <tr><th>ລາຍການ</th><th class="c">ຈ/ນ</th><th class="r">ລວມ</th></tr>
-    </thead>
-    <tbody id="p-items"></tbody>
-  </table>
-  <div class="p-hr"></div>
-  <div class="p-row"><span>ຍອດກ່ອນພາສີ:</span><span id="p-net"></span></div>
-  <div class="p-row"><span>ພາສີ VAT (10%):</span><span id="p-vat"></span></div>
-  <div class="p-row p-total"><span>ຍອດສຸດທິ:</span><span id="p-total"></span></div>
-  <div class="p-row"><span>ຊຳລະໂດຍ:</span><span id="p-pay"></span></div>
-  <div class="p-row"><span>ຮັບເງິນ:</span><span id="p-received"></span></div>
-  <div class="p-row"><span>ເງິນທອນ:</span><span id="p-change"></span></div>
-  <div class="p-hr"></div>
-  <div class="p-center" id="p-footer" style="font-size:10px;">*** ຂອບໃຈທີ່ໃຊ້ບໍລິການ ***</div>
+
+  <div class="p-line"></div>
+
+  <div class="p-meta">
+    <div class="p-meta-row"><span>Invoice No.</span><strong id="p-order-id"></strong></div>
+    <div class="p-meta-row"><span>ວັນທີ (ເວລາ)</span><span id="p-date"></span></div>
+    <div class="p-meta-row"><span>ໂຕະ / ລູກຄ້າ</span><span id="p-table"></span></div>
+    <div class="p-meta-row"><span>ຊຳລະໂດຍ</span><span id="p-pay"></span></div>
+  </div>
+
+  <div class="p-line"></div>
+
+  <div class="p-sec-title">ລາຍການສິນຄ້າ (Product Description)</div>
+  <div id="p-items" class="p-items"></div>
+
+  <div class="p-line"></div>
+
+  <div class="p-units" id="p-total-units">[Total Unit 0]</div>
+
+  <div class="p-summary">
+    <div class="p-sum-row"><span>ເປັນເງິນ (Amount)</span><span id="p-net">0.00</span></div>
+    <div class="p-sum-row"><span id="p-vat-label">ອມພ VAT 10.00%</span><span id="p-vat">0.00</span></div>
+    <div class="p-sum-row p-grand"><span>ລວມທັງໝົດ (Grand Total)</span><span id="p-total">0.00</span></div>
+    <div class="p-sum-row"><span>ຮັບເງິນມາ (Cash Receive)</span><span id="p-received">0.00</span></div>
+    <div class="p-sum-row"><span>ເງິນທອນ (Change)</span><span id="p-change">0.00</span></div>
+  </div>
+
+  <div class="p-line"></div>
+
+  <div class="p-center p-foot">
+    <div class="p-foot-main" id="p-footer">ຂໍຂອບໃຈ ທີ່ມາໃຊ້ບໍລິການ</div>
+    <div>* ກະລຸນາກວດສອບສິນຄ້າກ່ອນອອກຈາກຮ້ານ</div>
+    <div>* ສິນຄ້າທີ່ຊື້ອອກໄປແລ້ວບໍ່ສາມາດປ່ຽນຄືນໄດ້</div>
+    <div class="p-dotline"></div>
+    <div class="p-hours" id="p-hours">ເປີດບໍລິການທຸກໆມື້ ເລີ່ມເວລາ 07:30 - 21:00 ໂມງ</div>
+  </div>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>

@@ -503,10 +503,12 @@ function loadShopSettings() {
   if ($('cfg-shop-name')) $('cfg-shop-name').value = SHOP_INFO.name || '';
   if ($('cfg-shop-phone')) $('cfg-shop-phone').value = SHOP_INFO.phone || '';
   if ($('cfg-shop-address')) $('cfg-shop-address').value = SHOP_INFO.address || '';
+  if ($('cfg-shop-tin')) $('cfg-shop-tin').value = SHOP_INFO.tin || '';
   if ($('cfg-vat-rate')) $('cfg-vat-rate').value = SHOP_INFO.vatRate;
   if ($('cfg-vat-enabled')) $('cfg-vat-enabled').checked = SHOP_INFO.vatEnabled !== false;
   if ($('cfg-paper-size')) $('cfg-paper-size').value = SHOP_INFO.paperSize || '80mm';
-  if ($('cfg-receipt-footer')) $('cfg-receipt-footer').value = SHOP_INFO.receiptFooter || '*** ຂອບໃຈທີ່ໃຊ້ບໍລິການ ***';
+  if ($('cfg-receipt-footer')) $('cfg-receipt-footer').value = SHOP_INFO.receiptFooter || 'ຂໍຂອບໃຈ ທີ່ມາໃຊ້ບໍລິການ';
+  if ($('cfg-shop-hours')) $('cfg-shop-hours').value = SHOP_INFO.hours || 'ເປີດບໍລິການທຸກໆມື້ ເລີ່ມເວລາ 07:30 - 21:00 ໂມງ';
 
   applyReceiptSettings();
   updateSettingsQrUI();
@@ -517,7 +519,9 @@ function applyReceiptSettings() {
   var area = $('receipt-print-area');
   if (area) area.style.width = SHOP_INFO.paperSize === '58mm' ? '58mm' : '80mm';
   var footerEl = $('p-footer');
-  if (footerEl) footerEl.textContent = SHOP_INFO.receiptFooter || '*** ຂອບໃຈທີ່ໃຊ້ບໍລິການ ***';
+  if (footerEl) footerEl.textContent = SHOP_INFO.receiptFooter || 'ຂໍຂອບໃຈ ທີ່ມາໃຊ້ບໍລິການ';
+  var hoursEl = $('p-hours');
+  if (hoursEl) hoursEl.textContent = SHOP_INFO.hours || 'ເປີດບໍລິການທຸກໆມື້ ເລີ່ມເວລາ 07:30 - 21:00 ໂມງ';
 }
 
 function updateVatLabels() {
@@ -635,6 +639,7 @@ $('shop-form').addEventListener('submit', function (e) {
   SHOP_INFO.name = $('cfg-shop-name').value.trim() || 'Café Phasouk';
   SHOP_INFO.phone = $('cfg-shop-phone').value.trim() || '';
   SHOP_INFO.address = $('cfg-shop-address').value.trim() || '';
+  SHOP_INFO.tin = $('cfg-shop-tin') ? $('cfg-shop-tin').value.trim() : '';
   localStorage.setItem('pos_shop_info', JSON.stringify(SHOP_INFO));
   toast('ບັນທຶກຂໍ້ມູນຮ້ານສຳເລັດ');
 });
@@ -798,7 +803,8 @@ if ($('user-form')) {
 if ($('save-receipt-btn')) {
   $('save-receipt-btn').addEventListener('click', function () {
     SHOP_INFO.paperSize = $('cfg-paper-size') ? $('cfg-paper-size').value : '80mm';
-    SHOP_INFO.receiptFooter = $('cfg-receipt-footer') ? $('cfg-receipt-footer').value.trim() : '*** ຂອບໃຈທີ່ໃຊ້ບໍລິການ ***';
+    SHOP_INFO.receiptFooter = $('cfg-receipt-footer') ? $('cfg-receipt-footer').value.trim() : 'ຂໍຂອບໃຈ ທີ່ມາໃຊ້ບໍລິການ';
+    SHOP_INFO.hours = $('cfg-shop-hours') ? $('cfg-shop-hours').value.trim() : 'ເປີດບໍລິການທຸກໆມື້ ເລີ່ມເວລາ 07:30 - 21:00 ໂມງ';
     localStorage.setItem('pos_shop_info', JSON.stringify(SHOP_INFO));
     applyReceiptSettings();
     toast('ບັນທຶກຮູບແບບໃບບິນສຳເລັດ');
@@ -1357,28 +1363,71 @@ function completeCheckout(shouldPrint) {
 $('chk-confirm-print').addEventListener('click', function () { completeCheckout(true); });
 $('chk-confirm-no-print').addEventListener('click', function () { completeCheckout(false); });
 
-/* ---------- ພິມໃບບິນ (Thermal Receipt 80mm) ---------- */
+/* ---------- ພິມໃບບິນ (Lao Tax Invoice Thermal Receipt) ---------- */
+function num2(n) {
+  return Number(n || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function receiptDateFmt(iso) {
+  if (!iso) return '-';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso);
+  return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear()
+    + ' (' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ')';
+}
+
 function printReceipt(ord) {
-  var net = ord.total / (1 + VAT_RATE);
-  var vat = ord.total - net;
+  var total = Number(ord.total || 0);
+  var net = total / (1 + VAT_RATE);
+  var vat = total - net;
+  var vatPct = SHOP_INFO.vatEnabled ? Number(SHOP_INFO.vatRate || 0) : 0;
+  var items = ord.items || [];
+  var totalUnits = items.reduce(function (s, it) { return s + Number(it.qty || 1); }, 0);
+  var cashierName = ord.cashier || (ME ? (ME.name || ME.username) : 'Admin');
+  var isCash = String(ord.payment || '').indexOf('ສົດ') >= 0;
+  var payLabel = isCash ? 'ເງິນສົດ (Cash)' : 'ໂອນເງິນ (Transfer)';
 
-  $('p-shop-name').textContent = SHOP_INFO.name;
-  $('p-shop-addr').textContent = SHOP_INFO.address;
-  $('p-shop-phone').textContent = 'Tel: ' + SHOP_INFO.phone;
+  $('p-shop-name').textContent = SHOP_INFO.name || 'Café Phasouk';
+  $('p-shop-addr').textContent = SHOP_INFO.address || 'ນະຄອນຫຼວງວຽງຈັນ, ສປປ ລາວ';
+  $('p-shop-phone').textContent = 'Tel : ' + (SHOP_INFO.phone || '');
+
+  var tinEl = $('p-shop-tin');
+  if (tinEl) {
+    if (SHOP_INFO.tin) {
+      tinEl.textContent = 'TIN : ' + SHOP_INFO.tin;
+      tinEl.hidden = false;
+    } else {
+      tinEl.hidden = true;
+    }
+  }
+
+  if ($('p-cashier')) $('p-cashier').textContent = 'ພະນັກງານຂາຍ : ' + cashierName;
   $('p-order-id').textContent = ord.orderId;
-  $('p-date').textContent = fullDateTime(ord.time);
-  $('p-table').textContent = ord.table;
-  $('p-net').textContent = kip(net, 2);
-  $('p-vat').textContent = kip(vat, 2);
-  $('p-total').textContent = kip(ord.total);
-  $('p-pay').textContent = ord.payment;
-  $('p-received').textContent = kip(ord.received);
-  $('p-change').textContent = kip(ord.change);
+  $('p-date').textContent = receiptDateFmt(ord.time);
+  $('p-table').textContent = ord.table || 'ໃນຮ້ານ';
+  $('p-pay').textContent = payLabel;
 
-  $('p-items').innerHTML = (ord.items || []).map(function (it) {
-    return '<tr><td>' + esc(it.name) + '</td><td class="c">' + it.qty + '</td><td class="r">' + kip(it.price * it.qty) + '</td></tr>';
+  if ($('p-total-units')) $('p-total-units').textContent = '[Total Unit ' + totalUnits + ']';
+  if ($('p-vat-label')) $('p-vat-label').textContent = 'ອມພ VAT ' + vatPct.toFixed(2) + '%';
+
+  $('p-net').textContent = num2(net);
+  $('p-vat').textContent = num2(vat);
+  $('p-total').textContent = num2(total);
+  $('p-received').textContent = num2(ord.received !== undefined ? ord.received : total);
+  $('p-change').textContent = num2(ord.change || 0);
+
+  $('p-items').innerHTML = items.map(function (it) {
+    var lineTotal = Number(it.price || 0) * Number(it.qty || 1);
+    return '<div class="p-item">'
+      + '<div class="p-item-name">- ' + esc(it.name) + '</div>'
+      + '<div class="p-item-calc"><span>ລາຄາ ' + num2(it.price) + ' x ' + it.qty + '</span><span>' + num2(lineTotal) + '</span></div>'
+      + '</div>';
   }).join('');
 
+  applyReceiptSettings();
   window.print();
 }
 
