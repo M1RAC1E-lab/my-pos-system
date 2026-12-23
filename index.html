@@ -12,8 +12,13 @@
 <link rel="stylesheet" href="style.css">
 <!-- Supabase JS Client -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- SheetJS with Styling (Phetsarath OT & Number Formatting) -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 </head>
 <body class="guest">
+
+<!-- ===== ຫິມະຕົກເທດສະການ Christmas ===== -->
+<canvas id="snow-canvas" aria-hidden="true"></canvas>
 
 <!-- ===== ເຂົ້າສູ່ລະບົບ (Colonial Café & Boutique Hotel Style) ===== -->
 <div id="login">
@@ -81,6 +86,10 @@
       ຂາຍໜ້າຮ້ານ
       <span class="tag" id="cart-tag"></span>
     </button>
+    <button role="tab" aria-selected="false" data-tab="dashboard">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
+      ພາບລວມ (Dashboard)
+    </button>
     <button role="tab" aria-selected="false" data-tab="orders">
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span>
       ປະຫວັດການຂາຍ
@@ -140,6 +149,7 @@
       <button class="btn-solid" id="add-menu-btn" hidden>+ ເພີ່ມເມນູ</button>
     </div>
 
+    <button type="button" class="btn-refresh btn-snow on" id="snow-toggle-btn" title="ເປີດ/ປິດ ຫິມະຕົກ (Christmas)" aria-label="ເປີດ/ປິດ ຫິມະຕົກ" aria-pressed="true">❄</button>
     <button type="button" class="btn-refresh" id="refresh-btn" title="ໂຫຼດຂໍ້ມູນໃໝ່" aria-label="ໂຫຼດຂໍ້ມູນໃໝ່">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
     </button>
@@ -148,6 +158,95 @@
   <!-- ຂາຍໜ້າຮ້ານ -->
   <section class="view" id="view-pos">
     <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- ພາບລວມ (Dashboard) -->
+  <section class="view pad" id="view-dashboard" hidden>
+    <div class="dash-bar">
+      <div class="dash-ranges" id="dash-ranges">
+        <button type="button" data-range="today">ມື້ນີ້</button>
+        <button type="button" data-range="7d" class="on">7 ມື້ຫຼ້າສຸດ</button>
+        <button type="button" data-range="30d">30 ມື້ຫຼ້າສຸດ</button>
+        <button type="button" data-range="all">ທັງໝົດ</button>
+      </div>
+      <span class="dash-range-label" id="dash-range-label"></span>
+    </div>
+
+    <div class="dash-kpis">
+      <div class="dash-kpi accent">
+        <div class="dash-kpi-head">
+          <small>ຍອດຂາຍລວມ</small>
+          <span class="dash-kpi-ic">₭</span>
+        </div>
+        <b id="dash-revenue">0 ກີບ</b>
+        <span class="dash-kpi-sub" id="dash-vat-sub">ຍອດກ່ອນພາສີ 0 ກີບ</span>
+      </div>
+      <div class="dash-kpi">
+        <div class="dash-kpi-head">
+          <small>ຈຳນວນບິນ</small>
+          <span class="dash-kpi-ic">🧾</span>
+        </div>
+        <b id="dash-orders">0 ບິນ</b>
+        <span class="dash-kpi-sub" id="dash-orders-sub">ເງິນສົດ 0 • ໂອນເງິນ 0</span>
+      </div>
+      <div class="dash-kpi">
+        <div class="dash-kpi-head">
+          <small>ສະເລ່ຍຕໍ່ບິນ</small>
+          <span class="dash-kpi-ic">📊</span>
+        </div>
+        <b id="dash-avg">0 ກີບ</b>
+        <span class="dash-kpi-sub" id="dash-avg-sub">ມູນຄ່າສະເລ່ຍຕໍ່ 1 ໃບບິນ</span>
+      </div>
+      <div class="dash-kpi">
+        <div class="dash-kpi-head">
+          <small>ສິນຄ້າທີ່ຂາຍໄດ້</small>
+          <span class="dash-kpi-ic">☕</span>
+        </div>
+        <b id="dash-items">0 ລາຍການ</b>
+        <span class="dash-kpi-sub" id="dash-top-item-sub">ຂາຍດີສຸດ: —</span>
+      </div>
+    </div>
+
+    <div class="dash-grid-main">
+      <div class="panel dash-card">
+        <div class="panel-head">
+          <div>ແນວໂນ້ມຍອດຂາຍລາຍວັນ <span class="count" id="dash-trend-count"></span></div>
+        </div>
+        <div class="dash-card-body" id="dash-trend-chart"></div>
+      </div>
+
+      <div class="panel dash-card">
+        <div class="panel-head">
+          <div>ສັດສ່ວນວິທີຊຳລະເງິນ</div>
+        </div>
+        <div class="dash-card-body" id="dash-pay-donut"></div>
+      </div>
+    </div>
+
+    <div class="dash-grid-sub">
+      <div class="panel dash-card">
+        <div class="panel-head">
+          <div>ເມນູຂາຍດີ (Top 5)</div>
+        </div>
+        <div class="dash-card-body" id="dash-top-products"></div>
+      </div>
+
+      <div class="dash-col-stack">
+        <div class="panel dash-card">
+          <div class="panel-head">
+            <div>ຍອດຂາຍຕາມໝວດໝູ່</div>
+          </div>
+          <div class="dash-card-body" id="dash-categories"></div>
+        </div>
+
+        <div class="panel dash-card">
+          <div class="panel-head">
+            <div>ຍອດຂາຍຕາມພະນັກງານ</div>
+          </div>
+          <div class="dash-card-body" id="dash-cashiers"></div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ປະຫວັດການຂາຍ -->
@@ -164,7 +263,7 @@
       <span class="daybar-label" id="day-label"></span>
       <div class="daybar-actions">
         <button class="btn-line" id="day-all-btn" type="button">ທັງໝົດ</button>
-        <button class="btn-line" id="export-csv-btn" type="button">Export CSV</button>
+        <button class="btn-line" id="export-csv-btn" type="button">Export Excel (.xlsx)</button>
       </div>
     </div>
     <div class="stats">
@@ -363,8 +462,8 @@
         <!-- 5. ພະນັກງານ & ລະຫັດຜ່ານ -->
         <div class="settings-pane" id="spane-account" hidden>
           <div class="settings-pane-head">
-            <h2>ພະນັກງານ &amp; ລະຫັດຜ່ານ (Admin / Staff)</h2>
-            <p>ເພີ່ມ, ແກ້ໄຂ ຫຼື ລົບບັນຊີຜູ້ໃຊ້ງານ — ພະນັກງານ (Staff) ຈະເຂົ້າໄດ້ສະເພາະໜ້າຂາຍ ແລະ ປະຫວັດການຂາຍ</p>
+            <h2>ພະນັກງານ &amp; ລະຫັດຜ່ານ (Administrator / Admin / Staff)</h2>
+            <p>Administrator ມີສິດສູງສຸດ — Admin ບໍ່ສາມາດແກ້ໄຂ ຫຼື ລົບບັນຊີ Administrator ໄດ້ — Staff ເຂົ້າໄດ້ສະເພາະໜ້າຂາຍ ແລະ ປະຫວັດການຂາຍ</p>
           </div>
 
           <form id="user-form" class="user-form-box" autocomplete="off">
@@ -395,6 +494,7 @@
                 <select id="usr-role">
                   <option value="staff">ພະນັກງານ (Staff)</option>
                   <option value="admin">ຜູ້ດູແລລະບົບ (Admin)</option>
+                  <option value="administrator" id="opt-role-administrator">ຜູ້ດູແລລະບົບສູງສຸດ (Administrator)</option>
                 </select>
               </label>
             </div>
@@ -610,6 +710,23 @@
       <div class="dlg-foot">
         <button type="button" class="btn-line" data-close="delete-modal">ຍົກເລີກ</button>
         <button type="button" class="btn-danger" id="delete-confirm-btn">ລົບເມນູ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ຢືນຢັນການລົບບິນ ===== -->
+<div class="scrim" id="delete-order-modal">
+  <div class="dlg dlg-sm">
+    <div class="dlg-head">
+      <b>ລົບປະຫວັດບິນ</b>
+      <button class="x" data-close="delete-order-modal" aria-label="ປິດ">✕</button>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-msg">ຕ້ອງການລົບບິນ “<b id="delete-order-no"></b>” ອອກຈາກລະບົບແມ່ນຫຼືບໍ່?<br>ຂໍ້ມູນບິນທີ່ລົບແລ້ວຈະບໍ່ສາມາດກູ້ຄືນໄດ້.</p>
+      <div class="dlg-foot">
+        <button type="button" class="btn-line" data-close="delete-order-modal">ຍົກເລີກ</button>
+        <button type="button" class="btn-danger" id="delete-order-confirm-btn">ລົບບິນ</button>
       </div>
     </div>
   </div>

@@ -1236,6 +1236,401 @@ body.no-bill .main { margin-right: 0; }
 .p-off   { background: var(--face);     color: var(--muted); }
 .p-cash  { background: var(--green-sf); color: var(--green); }
 .p-trans { background: var(--orange-sf); color: var(--orange); }
+.p-super { background: #3c1711; color: #f5d88e; border: 1px solid #c49541; }
+.p-admin { background: #e8effa; color: #2451a6; }
+.p-staff { background: var(--green-sf); color: var(--green); }
+
+/* ── ໜ້າພາບລວມ (Dashboard View) ──────────────────────────────── */
+.dash-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.dash-ranges {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.dash-ranges button {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--label);
+  font: 500 13px var(--font);
+  transition: background .15s, color .15s;
+}
+
+.dash-ranges button:hover {
+  background: var(--face);
+  color: var(--ink);
+}
+
+.dash-ranges button.on {
+  background: #4a1c15;
+  color: #f6e7c7;
+  font-weight: 600;
+}
+
+.dash-range-label {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.dash-kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(45, 22, 16, .04);
+}
+
+.dash-kpi.accent {
+  background: linear-gradient(135deg, #431912 0%, #2a0f0b 100%);
+  border-color: #6b2e22;
+  color: #fff;
+}
+
+.dash-kpi.accent small,
+.dash-kpi.accent .dash-kpi-sub { color: rgba(245, 226, 186, .82); }
+.dash-kpi.accent b { color: #f6d992; }
+.dash-kpi.accent .dash-kpi-ic {
+  background: rgba(196, 149, 65, .22);
+  color: #f6d992;
+}
+
+.dash-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dash-kpi small {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.dash-kpi-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--face);
+  color: var(--orange);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dash-kpi b {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.dash-kpi-sub {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-grid-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.dash-grid-sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.dash-col-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dash-card-body {
+  padding: 18px 20px;
+}
+
+/* Vertical Bar Chart */
+.dash-bars-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 220px;
+  padding: 24px 6px 6px;
+  overflow-x: auto;
+}
+
+.dash-bar-col {
+  flex: 1 1 38px;
+  min-width: 34px;
+  max-width: 68px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  position: relative;
+}
+
+.dash-bar-val {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dash-bar-track {
+  width: 100%;
+  max-width: 36px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(196, 149, 65, .09);
+  border-radius: 7px 7px 4px 4px;
+  overflow: hidden;
+}
+
+.dash-bar-fill {
+  width: 100%;
+  min-height: 4px;
+  border-radius: 7px 7px 4px 4px;
+  background: linear-gradient(180deg, #c49541 0%, #6d261a 100%);
+  transition: height .35s ease, filter .15s;
+}
+
+.dash-bar-col:hover .dash-bar-fill {
+  filter: brightness(1.12);
+}
+
+.dash-bar-lbl {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Donut Chart */
+.dash-donut-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.dash-donut-svg {
+  position: relative;
+  width: 164px;
+  height: 164px;
+}
+
+.dash-donut-svg svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.dash-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.dash-donut-center small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.dash-donut-center b {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-legend {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dash-legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--face);
+  font-size: 13px;
+}
+
+.dash-legend-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dash-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.dash-legend-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-legend-right b { display: block; color: var(--ink); font-size: 13px; }
+.dash-legend-right small { color: var(--muted); font-size: 11.5px; }
+
+/* Ranked Bars (Top Products & Categories) */
+.dash-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.dash-rank-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dash-rank-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.dash-rank-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.dash-rank-name span.txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-rank-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #f5ecdc;
+  color: #5c2219;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.dash-rank-num.top1 { background: #c49541; color: #fff; }
+
+.dash-rank-meta {
+  font-size: 12.5px;
+  color: var(--label);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-rank-meta b { color: var(--ink); }
+
+.dash-prog {
+  height: 7px;
+  border-radius: 99px;
+  background: var(--face);
+  overflow: hidden;
+}
+
+.dash-prog > i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #6d261a 0%, #c49541 100%);
+}
+
+/* Cashier compact table */
+.dash-cashier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dash-cashier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--face);
+  font-size: 13px;
+}
+
+.dash-cashier-row b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.dash-cashier-row small { color: var(--muted); font-size: 12px; }
+
+@media (max-width: 1100px) {
+  .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-grid-main, .dash-grid-sub { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .dash-kpis { grid-template-columns: 1fr; }
+}
 
 .acts {
   display: inline-flex;
@@ -2012,4 +2407,30 @@ body.no-bill .main { margin-right: 0; }
   .tbl th, .tbl td { padding-inline: 8px; }
   .tbl td.t-id { white-space: normal; word-break: break-all; }
   .pill { min-width: 0; padding-inline: 9px; }
+}
+
+/* ── ຫິມະຕົກເທດສະການ Christmas (Snowfall Overlay) ────────── */
+#snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.btn-snow {
+  font-size: 16px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.btn-snow.on {
+  border-color: #9ec5e6;
+  background: #edf6fc;
+  color: #2b74b9;
+}
+
+@media print {
+  #snow-canvas { display: none !important; }
 }
