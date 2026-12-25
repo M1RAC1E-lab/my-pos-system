@@ -15,10 +15,16 @@
 <!-- SheetJS with Styling (Phetsarath OT & Number Formatting) -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 </head>
-<body class="guest">
+<body class="guest xmas-theme">
 
-<!-- ===== ຫິມະຕົກເທດສະການ Christmas ===== -->
+<!-- ===== ໄຟປະດັບ & ຫິມະຕົກເທດສະການ Christmas ===== -->
+<div id="xmas-lights" aria-hidden="true">
+  <span></span><span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span><span></span>
+</div>
 <canvas id="snow-canvas" aria-hidden="true"></canvas>
+<canvas id="ny-canvas" aria-hidden="true"></canvas>
 
 <!-- ===== ເຂົ້າສູ່ລະບົບ (Colonial Café & Boutique Hotel Style) ===== -->
 <div id="login">
@@ -28,6 +34,8 @@
         <img src="logo.jpg" alt="Café Phasouk">
       </div>
       <div class="showcase-title">Café Phasouk</div>
+      <div class="xmas-badge">🎄 Merry Christmas &amp; Happy Holidays ✨</div>
+      <div class="ny-badge">🎆 Happy New Year 2027 ✨</div>
       <div class="showcase-ornament"><span></span><i>✦</i><span></span></div>
       <div class="showcase-sub">COLONIAL FRENCH STYLE CAFÉ • VIENTIANE, LAOS</div>
     </div>
@@ -138,6 +146,13 @@
 
     <!-- ແທັບໝວດໝູ່ຂອງໜ້າຂາຍ -->
     <div class="cats" id="cats"></div>
+    <select class="pos-sort" id="pos-sort" aria-label="ລຽງລຳດັບເມນູ" title="ລຽງລຳດັບເມນູ">
+      <option value="price-desc">⇅ ລາຄາ: ສູງ → ຕ່ຳ</option>
+      <option value="price-asc">⇅ ລາຄາ: ຕ່ຳ → ສູງ</option>
+      <option value="name-asc">⇅ ຊື່ເມນູ (A–Z / ກ–ຮ)</option>
+      <option value="img-first">⇅ ມີຮູບຂຶ້ນກ່ອນ</option>
+      <option value="custom">⇅ ຈັດລຽງເອງ (ລາກ-ວາງ)</option>
+    </select>
 
     <!-- ແຖບເຄື່ອງມືຂອງອີກສາມໜ້າ -->
     <div class="bar-tools" id="bar-tools" hidden>
@@ -149,7 +164,6 @@
       <button class="btn-solid" id="add-menu-btn" hidden>+ ເພີ່ມເມນູ</button>
     </div>
 
-    <button type="button" class="btn-refresh btn-snow on" id="snow-toggle-btn" title="ເປີດ/ປິດ ຫິມະຕົກ (Christmas)" aria-label="ເປີດ/ປິດ ຫິມະຕົກ" aria-pressed="true">❄</button>
     <button type="button" class="btn-refresh" id="refresh-btn" title="ໂຫຼດຂໍ້ມູນໃໝ່" aria-label="ໂຫຼດຂໍ້ມູນໃໝ່">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
     </button>
@@ -351,6 +365,9 @@
           <span>ພະນັກງານ &amp; ລະຫັດຜ່ານ</span>
         </button>
         <div class="settings-group-title">ຖານຂໍ້ມູນ &amp; ລະບົບ</div>
+        <button type="button" data-spane="theme">
+          <span>ທີມ &amp; ເທດສະການ</span>
+        </button>
         <button type="button" data-spane="supabase">
           <span>ເຊື່ອມຕໍ່ Supabase</span>
         </button>
@@ -521,6 +538,54 @@
                 <tbody id="users-rows"></tbody>
               </table>
             </div>
+          </div>
+        </div>
+
+        <!-- 5.5 ທີມ & ເທດສະການ -->
+        <div class="settings-pane" id="spane-theme" hidden>
+          <div class="settings-pane-head">
+            <h2>ທີມ &amp; ເທດສະການ</h2>
+            <p>ປັບແຕ່ງບັນຍາກາດຂອງລະບົບ ໃຫ້ເຂົ້າກັບເທດສະການ</p>
+          </div>
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <b>🎄 ທີມເທດສະການ Christmas</b>
+              <small>ປ່ຽນໂທນສີລະບົບເປັນສີຂຽວ-ແດງ-ຄຳ ພ້ອມໄຟປະດັບດ້ານເທິງ</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-xmas-theme" checked>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <b>❄️ ຫິມະຕົກ (Snowfall)</b>
+              <small>ສະແດງເອັບເຟັກຫິມະຕົກນຸ່ມໆ ໃນໜ້າ Login ແລະ ໜ້າຂາຍ POS</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-snow-enabled" checked>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <b>🎆 ທີມປີໃໝ່ (Happy New Year)</b>
+              <small>ປ່ຽນໂທນສີລະບົບເປັນສີຟ້າກາງຄືນ-ທອງຄຳ (Midnight &amp; Champagne Gold) ສະຫຼອງປີໃໝ່</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-ny-theme">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <b>🎇 ດອກໄມ້ໄຟ &amp; ກະດາດສີ (Fireworks)</b>
+              <small>ສະແດງເອັບເຟັກດອກໄມ້ໄຟ ແລະ ປະກາຍທອງສະຫຼອງປີໃໝ່ໃນໜ້າຈໍ</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-ny-fx">
+              <span class="switch-slider"></span>
+            </label>
           </div>
         </div>
 

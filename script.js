@@ -106,6 +106,17 @@ var ORDERS = [];
 var DEMO_ORDERS = [];
 var CART = [];
 var CATEGORY = 'all';
+var POS_SORT = localStorage.getItem('pos_menu_sort') || 'price-desc';
+var CUSTOM_ORDER_KEY = 'pos_menu_custom_order';
+var CUSTOM_ORDER = (function () {
+  try {
+    var raw = localStorage.getItem(CUSTOM_ORDER_KEY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.map(String) : [];
+  } catch (e) { return []; }
+})();
+var DRAG_SRC_ID = null;
+var DID_DRAG = false;
 var PAYMENT = 'ເງິນສົດ';
 var PENDING_IMAGE = null;
 var CLEAR_IMAGE = false;
@@ -938,6 +949,7 @@ function showTab(tab) {
   document.body.classList.toggle('no-bill', tab !== 'pos');
 
   $('cats').hidden = tab !== 'pos';
+  if ($('pos-sort')) $('pos-sort').hidden = tab !== 'pos';
   $('bar-tools').hidden = tab === 'pos';
   $('page-title').textContent = TAB_TITLE[tab];
   $('search-box').hidden = tab === 'settings' || tab === 'dashboard';
@@ -1115,11 +1127,33 @@ function renderGrid() {
     return;
   }
 
+  var canDrag = POS_SORT === 'custom' && isAdminOrAbove(ME);
+
   var list = MENU.filter(function (m) {
     if (!m.active) return false;
     return CATEGORY === 'all' || m.category === CATEGORY;
   }).sort(function (a, b) {
-    return b.price - a.price;
+    if (POS_SORT === 'custom') {
+      var ia = CUSTOM_ORDER.indexOf(String(a.id));
+      var ib = CUSTOM_ORDER.indexOf(String(b.id));
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return (b.price - a.price) || String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true });
+    }
+    if (POS_SORT === 'price-asc') {
+      return (a.price - b.price) || String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true });
+    }
+    if (POS_SORT === 'name-asc') {
+      return String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true });
+    }
+    if (POS_SORT === 'img-first') {
+      var hasA = a.image ? 1 : 0;
+      var hasB = b.image ? 1 : 0;
+      if (hasB !== hasA) return hasB - hasA;
+      return String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true });
+    }
+    return (b.price - a.price) || String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true });
   });
 
   if (!list.length) {
@@ -1133,7 +1167,8 @@ function renderGrid() {
   grid.innerHTML = list.map(function (m) {
     var q = cartQty(m.id);
     var pic = picTag(m.image, m.name);
-    return '<button type="button" class="card" data-id="' + esc(m.id) + '">'
+    return '<button type="button" class="card' + (canDrag ? ' is-draggable' : '') + '" data-id="' + esc(m.id) + '"' + (canDrag ? ' draggable="true"' : '') + '>'
+      + (canDrag ? '<span class="card-grip" title="ລາກເພື່ອຍ້າຍຕຳແໜ່ງ">⋮⋮</span>' : '')
       + '<span class="card-pic">' + pic + '</span>'
       + (q ? '<span class="card-qty">' + q + '</span>' : '')
       + '<span class="card-body">'
@@ -1143,7 +1178,71 @@ function renderGrid() {
   }).join('');
 
   grid.querySelectorAll('.card').forEach(function (card) {
-    card.addEventListener('click', function () { addToCart(card.dataset.id); });
+    card.addEventListener('click', function () {
+      if (DID_DRAG) { DID_DRAG = false; return; }
+      addToCart(card.dataset.id);
+    });
+
+    if (canDrag) {
+      card.addEventListener('dragstart', function (e) {
+        DRAG_SRC_ID = String(card.dataset.id);
+        DID_DRAG = true;
+        card.classList.add('dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', DRAG_SRC_ID);
+        }
+      });
+      card.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        if (String(card.dataset.id) !== DRAG_SRC_ID) {
+          card.classList.add('drag-over');
+        }
+      });
+      card.addEventListener('dragleave', function () {
+        card.classList.remove('drag-over');
+      });
+      card.addEventListener('drop', function (e) {
+        e.preventDefault();
+        card.classList.remove('drag-over');
+        var targetId = String(card.dataset.id);
+        if (!DRAG_SRC_ID || DRAG_SRC_ID === targetId) return;
+
+        // Build full current ID order (visible items + any remaining items)
+        var orderIds = list.map(function (m) { return String(m.id); });
+        MENU.forEach(function (m) {
+          var sid = String(m.id);
+          if (orderIds.indexOf(sid) < 0) orderIds.push(sid);
+        });
+
+        var fromIdx = orderIds.indexOf(DRAG_SRC_ID);
+        var toIdx = orderIds.indexOf(targetId);
+        if (fromIdx < 0 || toIdx < 0) return;
+
+        orderIds.splice(fromIdx, 1);
+        orderIds.splice(toIdx, 0, DRAG_SRC_ID);
+
+        CUSTOM_ORDER = orderIds;
+        try { localStorage.setItem(CUSTOM_ORDER_KEY, JSON.stringify(CUSTOM_ORDER)); } catch (err) {}
+        renderGrid();
+        toast('ບັນທຶກລຳດັບເມນູແລ້ວ');
+      });
+      card.addEventListener('dragend', function () {
+        card.classList.remove('dragging');
+        grid.querySelectorAll('.card.drag-over').forEach(function (c) { c.classList.remove('drag-over'); });
+        DRAG_SRC_ID = null;
+        setTimeout(function () { DID_DRAG = false; }, 60);
+      });
+    }
+  });
+}
+
+if ($('pos-sort')) {
+  $('pos-sort').value = POS_SORT;
+  $('pos-sort').addEventListener('change', function () {
+    POS_SORT = this.value || 'price-desc';
+    try { localStorage.setItem('pos_menu_sort', POS_SORT); } catch (e) {}
+    renderGrid();
   });
 }
 
@@ -2552,12 +2651,160 @@ if ($('login-form')) $('login-form').reset();
 showTab('pos');
 renderBill();
 
+/* ---------- ທີມເທດສະການ (Christmas & Happy New Year) ---------- */
+(function initFestiveThemes() {
+  var xmasChk = $('cfg-xmas-theme');
+  var nyChk = $('cfg-ny-theme');
+
+  var nyOn = localStorage.getItem('pos_ny_theme') === 'true';
+  var xmasOn = nyOn ? false : (localStorage.getItem('pos_xmas_theme') !== 'false');
+
+  function applyThemes() {
+    document.body.classList.toggle('xmas-theme', xmasOn);
+    document.body.classList.toggle('ny-theme', nyOn);
+    if (xmasChk) xmasChk.checked = xmasOn;
+    if (nyChk) nyChk.checked = nyOn;
+  }
+
+  if (xmasChk) {
+    xmasChk.addEventListener('change', function () {
+      xmasOn = !!this.checked;
+      if (xmasOn) nyOn = false;
+      try {
+        localStorage.setItem('pos_xmas_theme', String(xmasOn));
+        localStorage.setItem('pos_ny_theme', String(nyOn));
+      } catch (e) {}
+      applyThemes();
+      toast(xmasOn ? 'ເປີດທີມ Christmas 🎄 Merry Christmas!' : 'ປິດທີມ Christmas ແລ້ວ');
+    });
+  }
+
+  if (nyChk) {
+    nyChk.addEventListener('change', function () {
+      nyOn = !!this.checked;
+      if (nyOn) xmasOn = false;
+      try {
+        localStorage.setItem('pos_ny_theme', String(nyOn));
+        localStorage.setItem('pos_xmas_theme', String(xmasOn));
+      } catch (e) {}
+      applyThemes();
+      toast(nyOn ? 'ເປີດທີມປີໃໝ່ 🎆 Happy New Year!' : 'ປິດທີມປີໃໝ່ແລ້ວ');
+    });
+  }
+
+  applyThemes();
+})();
+
+/* ---------- ດອກໄມ້ໄຟ & ກະດາດສີສະຫຼອງປີໃໝ່ (New Year Fireworks) ---------- */
+(function initNewYearFireworks() {
+  var canvas = $('ny-canvas');
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+  var nyFxChk = $('cfg-ny-fx');
+
+  var enabled = localStorage.getItem('pos_ny_fx') === 'true';
+  var rafId = null;
+  var W = 0, H = 0;
+  var particles = [];
+  var lastBurst = 0;
+  var colors = ['#f4c95d', '#ffd166', '#ff6b6b', '#4cc9f0', '#c77dff', '#ffffff', '#ff9f1c'];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function spawnBurst() {
+    var cx = W * (0.12 + Math.random() * 0.76);
+    var cy = H * (0.10 + Math.random() * 0.42);
+    var col = colors[Math.floor(Math.random() * colors.length)];
+    var count = 24 + Math.floor(Math.random() * 14);
+    for (var i = 0; i < count; i++) {
+      var ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      var spd = 1.2 + Math.random() * 2.8;
+      particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        r: 1.5 + Math.random() * 2.1,
+        color: Math.random() > 0.25 ? col : '#fff6d6',
+        alpha: 1,
+        decay: 0.012 + Math.random() * 0.012
+      });
+    }
+  }
+
+  function tick(ts) {
+    if (!enabled) {
+      ctx.clearRect(0, 0, W, H);
+      particles = [];
+      rafId = null;
+      return;
+    }
+    if (!document.hidden) {
+      ctx.clearRect(0, 0, W, H);
+      if (!lastBurst || ts - lastBurst > 1350) {
+        spawnBurst();
+        lastBurst = ts;
+      }
+      for (var i = particles.length - 1; i >= 0; i--) {
+        var p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.032; // gentle gravity
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function start() {
+    resize();
+    lastBurst = 0;
+    if (!rafId && enabled) rafId = window.requestAnimationFrame(tick);
+  }
+
+  if (nyFxChk) {
+    nyFxChk.checked = enabled;
+    nyFxChk.addEventListener('change', function () {
+      enabled = !!this.checked;
+      try { localStorage.setItem('pos_ny_fx', String(enabled)); } catch (e) {}
+      if (enabled) {
+        start();
+        toast('ເປີດດອກໄມ້ໄຟປີໃໝ່ 🎇 Happy New Year!');
+      } else {
+        ctx.clearRect(0, 0, W, H);
+        particles = [];
+        toast('ປິດດອກໄມ້ໄຟແລ້ວ');
+      }
+    });
+  }
+
+  window.addEventListener('resize', resize);
+  if (enabled) start();
+})();
+
 /* ---------- ຫິມະຕົກເທດສະການ Christmas (Snowfall Effect) ---------- */
 (function initChristmasSnow() {
   var canvas = $('snow-canvas');
   if (!canvas || !canvas.getContext) return;
   var ctx = canvas.getContext('2d');
-  var toggleBtn = $('snow-toggle-btn');
+  var snowChk = $('cfg-snow-enabled');
 
   var enabled = localStorage.getItem('pos_snow_enabled') !== 'false';
   var rafId = null;
@@ -2623,10 +2870,7 @@ renderBill();
   }
 
   function updateBtn() {
-    if (!toggleBtn) return;
-    toggleBtn.classList.toggle('on', enabled);
-    toggleBtn.setAttribute('aria-pressed', String(enabled));
-    toggleBtn.title = enabled ? 'ປິດຫິມະຕົກ (Christmas)' : 'ເປີດຫິມະຕົກ (Christmas)';
+    if (snowChk) snowChk.checked = enabled;
   }
 
   function start() {
@@ -2635,9 +2879,9 @@ renderBill();
     if (!rafId && enabled) rafId = window.requestAnimationFrame(draw);
   }
 
-  if (toggleBtn) {
-    toggleBtn.addEventListener('click', function () {
-      enabled = !enabled;
+  if (snowChk) {
+    snowChk.addEventListener('change', function () {
+      enabled = !!this.checked;
       try { localStorage.setItem('pos_snow_enabled', String(enabled)); } catch (e) {}
       updateBtn();
       if (enabled) {
