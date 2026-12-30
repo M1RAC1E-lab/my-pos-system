@@ -28,6 +28,7 @@
 </div>
 <canvas id="snow-canvas" aria-hidden="true"></canvas>
 <canvas id="ny-canvas" aria-hidden="true"></canvas>
+<canvas id="pimai-canvas" aria-hidden="true"></canvas>
 
 <!-- ===== ເຂົ້າສູ່ລະບົບ (Colonial Café & Boutique Hotel Style) ===== -->
 <div id="login">
@@ -39,6 +40,7 @@
       <div class="showcase-title">Café Phasouk</div>
       <div class="xmas-badge">🎄 Merry Christmas &amp; Happy Holidays ✨</div>
       <div class="ny-badge">🎆 Happy New Year 2027 ✨</div>
+      <div class="pimai-badge">🌼 ສະບາຍດີປີໃໝ່ລາວ • Happy Lao New Year 💦</div>
       <div class="showcase-ornament"><span></span><i>✦</i><span></span></div>
       <div class="showcase-sub">COLONIAL FRENCH STYLE CAFÉ • VIENTIANE, LAOS</div>
     </div>
@@ -142,34 +144,44 @@
 
 <!-- ===== ເນື້ອຫາຫຼັກ ===== -->
 <main class="main">
-  <div class="bar">
-    <button class="hamburger" id="nav-toggle" aria-label="ເປີດ / ປິດເມນູ" aria-expanded="false" aria-controls="side">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
+  <div class="top-sticky">
+    <div class="bar">
+      <button class="hamburger" id="nav-toggle" aria-label="ເປີດ / ປິດເມນູ" aria-expanded="false" aria-controls="side">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
 
-    <!-- ແທັບໝວດໝູ່ຂອງໜ້າຂາຍ -->
-    <div class="cats" id="cats"></div>
-    <select class="pos-sort" id="pos-sort" aria-label="ລຽງລຳດັບເມນູ" title="ລຽງລຳດັບເມນູ">
-      <option value="price-desc">⇅ ລາຄາ: ສູງ → ຕ່ຳ</option>
-      <option value="price-asc">⇅ ລາຄາ: ຕ່ຳ → ສູງ</option>
-      <option value="name-asc">⇅ ຊື່ເມນູ (A–Z / ກ–ຮ)</option>
-      <option value="img-first">⇅ ມີຮູບຂຶ້ນກ່ອນ</option>
-      <option value="custom">⇅ ຈັດລຽງເອງ (ລາກ-ວາງ)</option>
-    </select>
+      <!-- ແທັບໝວດໝູ່ຂອງໜ້າຂາຍ -->
+      <div class="cats" id="cats"></div>
 
-    <!-- ແຖບເຄື່ອງມືຂອງອີກສາມໜ້າ -->
-    <div class="bar-tools" id="bar-tools" hidden>
-      <h1 id="page-title">ປະຫວັດການຂາຍ</h1>
-      <div class="search" id="search-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="admin-search" placeholder="ຄົ້ນຫາ" aria-label="ຄົ້ນຫາ">
+      <!-- ແຖບເຄື່ອງມືຂອງອີກສາມໜ້າ -->
+      <div class="bar-tools" id="bar-tools" hidden>
+        <h1 id="page-title">ປະຫວັດການຂາຍ</h1>
+        <div class="search" id="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="admin-search" placeholder="ຄົ້ນຫາ" aria-label="ຄົ້ນຫາ">
+        </div>
+        <button class="btn-solid" id="add-menu-btn" hidden>+ ເພີ່ມເມນູ</button>
       </div>
-      <button class="btn-solid" id="add-menu-btn" hidden>+ ເພີ່ມເມນູ</button>
+
+      <button type="button" class="btn-refresh" id="refresh-btn" title="ໂຫຼດຂໍ້ມູນໃໝ່" aria-label="ໂຫຼດຂໍ້ມູນໃໝ່">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
     </div>
 
-    <button type="button" class="btn-refresh" id="refresh-btn" title="ໂຫຼດຂໍ້ມູນໃໝ່" aria-label="ໂຫຼດຂໍ້ມູນໃໝ່">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-    </button>
+    <div class="pos-subbar" id="pos-subbar">
+      <div class="pos-search" id="pos-search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="pos-search" placeholder="ຄົ້ນຫາຊື່ເມນູ ຫຼື ໝວດໝູ່..." aria-label="ຄົ້ນຫາເມນູ">
+        <button type="button" id="pos-search-clear" aria-label="ລ້າງ" hidden>✕</button>
+      </div>
+      <select class="pos-sort" id="pos-sort" aria-label="ລຽງລຳດັບເມນູ" title="ລຽງລຳດັບເມນູ">
+        <option value="price-desc">⇅ ລາຄາ: ສູງ → ຕ່ຳ</option>
+        <option value="price-asc">⇅ ລາຄາ: ຕ່ຳ → ສູງ</option>
+        <option value="name-asc">⇅ ຊື່ເມນູ (A–Z / ກ–ຮ)</option>
+        <option value="img-first">⇅ ມີຮູບຂຶ້ນກ່ອນ</option>
+        <option value="custom">⇅ ຈັດລຽງເອງ (ລາກ-ວາງ)</option>
+      </select>
+    </div>
   </div>
 
   <!-- ຂາຍໜ້າຮ້ານ -->
@@ -180,6 +192,15 @@
   <!-- ພາບລວມ (Dashboard) -->
   <section class="view pad" id="view-dashboard" hidden>
     <div class="dash-bar">
+      <div class="dash-date-box">
+        <button class="day-nav" id="dash-prev" type="button" aria-label="ມື້ກ່ອນໜ້າ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <input type="date" id="dash-date" aria-label="ເລືອກວັນເດືອນປີ">
+        <button class="day-nav" id="dash-next" type="button" aria-label="ມື້ຕໍ່ໄປ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </div>
       <div class="dash-ranges" id="dash-ranges">
         <button type="button" data-range="today">ມື້ນີ້</button>
         <button type="button" data-range="7d" class="on">7 ມື້ຫຼ້າສຸດ</button>
@@ -590,6 +611,26 @@
               <span class="switch-slider"></span>
             </label>
           </div>
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <b>🌼 ທີມບຸນປີໃໝ່ລາວ (Lao New Year)</b>
+              <small>ໂທນສີຂຽວນ້ຳໃສ-ທອງດອກຄູນ ສະຫຼອງເທດສະການບຸນປີໃໝ່ລາວ (ສົງການ)</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-pimai-theme">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-row-info">
+              <b>🌸 ດອກຈຳປາ &amp; ດອກຄູນປິວ (Dok Champa)</b>
+              <small>ສະແດງເອັບເຟັກດອກຈຳປາ 5 ກີບ, ກີບດອກຄູນສີທອງ ແລະ ຢົດນ້ຳປິວນຸ່ມໆ ໃນໜ້າຈໍ</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="cfg-pimai-fx">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
         </div>
 
         <!-- 6. ເຊື່ອມຕໍ່ Supabase -->
@@ -637,6 +678,10 @@
   </div>
 
   <div class="bill-foot">
+    <div class="bill-hold-row">
+      <button type="button" class="btn-line btn-hold" id="hold-bill-btn" disabled>⏸ ພັກບິນ</button>
+      <button type="button" class="btn-line btn-held-list" id="held-bills-btn">📋 ບິນຄ້າງ <span class="held-badge" id="held-count" hidden>0</span></button>
+    </div>
     <div class="bill-pay" id="bill-pay">
       <button type="button" data-pay="ເງິນສົດ" class="on">ເງິນສົດ</button>
       <button type="button" data-pay="ໂອນເງິນ">ໂອນເງິນ</button>
@@ -795,6 +840,72 @@
       <div class="dlg-foot">
         <button type="button" class="btn-line" data-close="delete-order-modal">ຍົກເລີກ</button>
         <button type="button" class="btn-danger" id="delete-order-confirm-btn">ລົບບິນ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ໝາຍເຫດລາຍການສິນຄ້າ (Item Note Modal) ===== -->
+<div class="scrim" id="item-note-modal">
+  <div class="dlg dlg-sm">
+    <div class="dlg-head">
+      <b id="item-note-title">ໝາຍເຫດລາຍການ</b>
+      <button class="x" data-close="item-note-modal" aria-label="ປິດ">✕</button>
+    </div>
+    <form class="dlg-body" id="item-note-form">
+      <div class="note-chips" id="note-chips">
+        <button type="button" data-chip="ຫວານໜ້ອຍ">ຫວານໜ້ອຍ</button>
+        <button type="button" data-chip="ບໍ່ຫວານ">ບໍ່ຫວານ</button>
+        <button type="button" data-chip="ຫວານປົກກະຕິ">ຫວານປົກກະຕິ</button>
+        <button type="button" data-chip="ນ້ຳກ້ອນໜ້ອຍ">ນ້ຳກ້ອນໜ້ອຍ</button>
+        <button type="button" data-chip="ບໍ່ໃສ່ນ້ຳກ້ອນ">ບໍ່ໃສ່ນ້ຳກ້ອນ</button>
+        <button type="button" data-chip="ແຍກນ້ຳກ້ອນ">ແຍກນ້ຳກ້ອນ</button>
+        <button type="button" data-chip="ເພີ່ມຊັອດ">ເພີ່ມຊັອດ</button>
+        <button type="button" data-chip="ກັບບ້ານ">ກັບບ້ານ</button>
+      </div>
+      <label class="fld" style="margin-top:12px;">
+        <span>ໝາຍເຫດເພີ່ມເຕີມ (ພິມເອງໄດ້)</span>
+        <input id="item-note-input" placeholder="ເຊັ່ນ: ຫວານ 50%, ບໍ່ໃສ່ນົມຂຸ້ນ...">
+      </label>
+      <div class="dlg-foot">
+        <button type="button" class="btn-line" id="item-note-clear">ລ້າງ</button>
+        <button type="button" class="btn-line" data-close="item-note-modal">ຍົກເລີກ</button>
+        <button type="submit" class="btn-solid">ບັນທຶກ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== ຢືນຢັນການບັນທຶກບິນຫຼັງພິມ (Confirm Save After Print) ===== -->
+<div class="scrim" id="print-confirm-modal">
+  <div class="dlg dlg-sm">
+    <div class="dlg-head">
+      <b>ຢືນຢັນການບັນທຶກບິນ</b>
+      <button class="x" data-close="print-confirm-modal" aria-label="ປິດ">✕</button>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-msg">ພິມບິນ <b id="pc-order-no"></b> (<b id="pc-total"></b>) ສຳເລັດແລ້ວບໍ່?<br>
+      <span style="font-size:12.5px; color:var(--muted);">• ຖ້າພິມ ຫຼື Save ແລ້ວ ກົດ <b>“ຢືນຢັນບັນທຶກ”</b><br>• ຖ້າກົດ Cancel ໃຫ້ກົດ <b>“ຍົກເລີກ (ບໍ່ບັນທຶກ)”</b></span></p>
+      <div class="dlg-foot" style="flex-wrap:wrap;">
+        <button type="button" class="btn-line" id="pc-cancel-btn">ຍົກເລີກ (ບໍ່ບັນທຶກ)</button>
+        <button type="button" class="btn-line" id="pc-reprint-btn">ພິມອີກຄັ້ງ</button>
+        <button type="button" class="btn-solid" id="pc-save-btn">✓ ຢືນຢັນບັນທຶກ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ລາຍການບິນທີ່ພັກໄວ້ / ໂຕະຄ້າງ (Held Bills Modal) ===== -->
+<div class="scrim" id="held-bills-modal">
+  <div class="dlg">
+    <div class="dlg-head">
+      <b>ບິນທີ່ພັກໄວ້ / ໂຕະຄ້າງ</b>
+      <button class="x" data-close="held-bills-modal" aria-label="ປິດ">✕</button>
+    </div>
+    <div class="dlg-body">
+      <div class="held-list" id="held-bills-list"></div>
+      <div class="dlg-foot">
+        <button type="button" class="btn-line" data-close="held-bills-modal">ປິດ</button>
       </div>
     </div>
   </div>

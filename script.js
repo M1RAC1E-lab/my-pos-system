@@ -106,8 +106,18 @@ var ORDERS = [];
 var DEMO_ORDERS = [];
 var CART = [];
 var CATEGORY = 'all';
+var POS_SEARCH = '';
 var POS_SORT = localStorage.getItem('pos_menu_sort') || 'price-desc';
 var CUSTOM_ORDER_KEY = 'pos_menu_custom_order';
+var HELD_BILLS_KEY = 'pos_held_bills';
+var HELD_BILLS = (function () {
+  try {
+    var raw = localStorage.getItem(HELD_BILLS_KEY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+})();
+var NOTE_EDIT_IDX = -1;
 var CUSTOM_ORDER = (function () {
   try {
     var raw = localStorage.getItem(CUSTOM_ORDER_KEY);
@@ -949,6 +959,8 @@ function showTab(tab) {
   document.body.classList.toggle('no-bill', tab !== 'pos');
 
   $('cats').hidden = tab !== 'pos';
+  if ($('pos-subbar')) $('pos-subbar').hidden = tab !== 'pos';
+  if ($('pos-search-box')) $('pos-search-box').hidden = tab !== 'pos';
   if ($('pos-sort')) $('pos-sort').hidden = tab !== 'pos';
   $('bar-tools').hidden = tab === 'pos';
   $('page-title').textContent = TAB_TITLE[tab];
@@ -1115,8 +1127,9 @@ function renderCats() {
 }
 
 function cartQty(id) {
-  var line = CART.filter(function (c) { return String(c.id) === String(id); })[0];
-  return line ? line.qty : 0;
+  return CART.reduce(function (sum, c) {
+    return sum + (String(c.id) === String(id) ? Number(c.qty || 0) : 0);
+  }, 0);
 }
 
 function renderGrid() {
@@ -1128,10 +1141,13 @@ function renderGrid() {
   }
 
   var canDrag = POS_SORT === 'custom' && isAdminOrAbove(ME);
+  var sq = (POS_SEARCH || '').trim().toLowerCase();
 
   var list = MENU.filter(function (m) {
     if (!m.active) return false;
-    return CATEGORY === 'all' || m.category === CATEGORY;
+    if (CATEGORY !== 'all' && m.category !== CATEGORY) return false;
+    if (sq && (String(m.name || '') + ' ' + String(m.category || '')).toLowerCase().indexOf(sq) < 0) return false;
+    return true;
   }).sort(function (a, b) {
     if (POS_SORT === 'custom') {
       var ia = CUSTOM_ORDER.indexOf(String(a.id));
@@ -1237,6 +1253,26 @@ function renderGrid() {
   });
 }
 
+if ($('pos-search')) {
+  $('pos-search').addEventListener('input', function () {
+    POS_SEARCH = this.value || '';
+    if ($('pos-search-clear')) $('pos-search-clear').hidden = !POS_SEARCH;
+    renderGrid();
+  });
+}
+
+if ($('pos-search-clear')) {
+  $('pos-search-clear').addEventListener('click', function () {
+    POS_SEARCH = '';
+    if ($('pos-search')) {
+      $('pos-search').value = '';
+      $('pos-search').focus();
+    }
+    this.hidden = true;
+    renderGrid();
+  });
+}
+
 if ($('pos-sort')) {
   $('pos-sort').value = POS_SORT;
   $('pos-sort').addEventListener('change', function () {
@@ -1246,14 +1282,29 @@ if ($('pos-sort')) {
   });
 }
 
-/* ---------- ແຜງບິນ (Cart) ---------- */
+/* ---------- ແຜງບິນ (Cart), ໝາຍເຫດ (Item Note) & ພັກບິນ (Hold Bill) ---------- */
+function saveHeldBills() {
+  try { localStorage.setItem(HELD_BILLS_KEY, JSON.stringify(HELD_BILLS)); } catch (e) {}
+}
+
+function updateHeldBadge() {
+  var badge = $('held-count');
+  if (badge) {
+    badge.textContent = HELD_BILLS.length;
+    badge.hidden = HELD_BILLS.length === 0;
+  }
+  if ($('hold-bill-btn')) {
+    $('hold-bill-btn').disabled = !CART.length;
+  }
+}
+
 function addToCart(id) {
   var item = MENU.filter(function (m) { return String(m.id) === String(id); })[0];
   if (!item) return;
 
-  var line = CART.filter(function (c) { return String(c.id) === String(id); })[0];
+  var line = CART.filter(function (c) { return String(c.id) === String(id) && !c.note; })[0];
   if (line) line.qty++;
-  else CART.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+  else CART.push({ id: item.id, name: item.name, price: item.price, qty: 1, note: '' });
 
   renderBill();
   renderGrid();
@@ -1261,6 +1312,164 @@ function addToCart(id) {
 
 function cartTotal() {
   return CART.reduce(function (s, c) { return s + c.price * c.qty; }, 0);
+}
+
+function syncNoteChips() {
+  var val = ($('item-note-input') ? $('item-note-input').value : '').trim();
+  var parts = val ? val.split(',').map(function (s) { return s.trim(); }) : [];
+  if (!$('note-chips')) return;
+  $('note-chips').querySelectorAll('button[data-chip]').forEach(function (btn) {
+    btn.classList.toggle('on', parts.indexOf(btn.dataset.chip) >= 0);
+  });
+}
+
+function openItemNoteModal(idx) {
+  var line = CART[idx];
+  if (!line) return;
+  NOTE_EDIT_IDX = idx;
+  if ($('item-note-title')) $('item-note-title').textContent = 'ໝາຍເຫດ — ' + line.name;
+  if ($('item-note-input')) $('item-note-input').value = line.note || '';
+  syncNoteChips();
+  openModal('item-note-modal');
+  if ($('item-note-input')) $('item-note-input').focus();
+}
+
+if ($('note-chips')) {
+  $('note-chips').querySelectorAll('button[data-chip]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = $('item-note-input');
+      if (!input) return;
+      var chip = btn.dataset.chip;
+      var parts = input.value.trim() ? input.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+      var idx = parts.indexOf(chip);
+      if (idx >= 0) parts.splice(idx, 1);
+      else parts.push(chip);
+      input.value = parts.join(', ');
+      syncNoteChips();
+    });
+  });
+}
+
+if ($('item-note-input')) {
+  $('item-note-input').addEventListener('input', syncNoteChips);
+}
+
+if ($('item-note-clear')) {
+  $('item-note-clear').addEventListener('click', function () {
+    if ($('item-note-input')) $('item-note-input').value = '';
+    syncNoteChips();
+  });
+}
+
+if ($('item-note-form')) {
+  $('item-note-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (NOTE_EDIT_IDX >= 0 && CART[NOTE_EDIT_IDX]) {
+      CART[NOTE_EDIT_IDX].note = ($('item-note-input') ? $('item-note-input').value : '').trim();
+      renderBill();
+    }
+    NOTE_EDIT_IDX = -1;
+    closeModal('item-note-modal');
+  });
+}
+
+function holdCurrentBill() {
+  if (!CART.length) return;
+  var label = $('table-no').value.trim() || ('ໂຕະ / ບິນຄ້າງ #' + (HELD_BILLS.length + 1));
+  var total = cartTotal();
+  HELD_BILLS.unshift({
+    id: 'hold-' + Date.now(),
+    label: label,
+    time: new Date().toISOString(),
+    payment: PAYMENT,
+    total: total,
+    items: CART.map(function (c) {
+      return { id: c.id, name: c.name, price: c.price, qty: c.qty, note: c.note || '' };
+    })
+  });
+  saveHeldBills();
+  CART = [];
+  $('table-no').value = '';
+  renderBill();
+  renderGrid();
+  toast('ພັກບິນ "' + label + '" ແລ້ວ');
+}
+
+function renderHeldBillsModal() {
+  var listEl = $('held-bills-list');
+  if (!listEl) return;
+  if (!HELD_BILLS.length) {
+    listEl.innerHTML = '<div class="empty">ຍັງບໍ່ມີບິນຄ້າງ / ໂຕະທີ່ພັກໄວ້</div>';
+    return;
+  }
+  listEl.innerHTML = HELD_BILLS.map(function (hb, idx) {
+    var itemsSummary = (hb.items || []).map(function (it) {
+      return it.name + (it.note ? ' (' + it.note + ')' : '') + ' ×' + it.qty;
+    }).join(', ');
+    var sum = (hb.items || []).reduce(function (s, it) { return s + Number(it.price || 0) * Number(it.qty || 1); }, 0);
+    return '<div class="held-card">'
+      + '<div class="held-info">'
+      + '<div class="held-head"><b>' + esc(hb.label) + '</b><small>' + esc(clockOf(hb.time)) + '</small></div>'
+      + '<div class="held-items-txt">' + esc(itemsSummary) + '</div>'
+      + '<div class="held-total">' + kip(sum) + '</div>'
+      + '</div>'
+      + '<div class="held-acts">'
+      + '<button type="button" class="mini go" data-hact="resume" data-hi="' + idx + '">ເປີດບິນ</button>'
+      + '<button type="button" class="mini danger" data-hact="del" data-hi="' + idx + '">ລົບ</button>'
+      + '</div></div>';
+  }).join('');
+
+  listEl.querySelectorAll('button[data-hact]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var idx = Number(btn.dataset.hi);
+      var hb = HELD_BILLS[idx];
+      if (!hb) return;
+      if (btn.dataset.hact === 'del') {
+        HELD_BILLS.splice(idx, 1);
+        saveHeldBills();
+        updateHeldBadge();
+        renderHeldBillsModal();
+        toast('ລົບບິນຄ້າງ "' + hb.label + '" ແລ້ວ');
+      } else if (btn.dataset.hact === 'resume') {
+        HELD_BILLS.splice(idx, 1);
+        // If current cart already has items, auto-hold it so nothing is lost
+        if (CART.length) {
+          var curLabel = $('table-no').value.trim() || ('ບິນຄ້າງ #' + (HELD_BILLS.length + 1));
+          HELD_BILLS.push({
+            id: 'hold-' + Date.now(),
+            label: curLabel,
+            time: new Date().toISOString(),
+            payment: PAYMENT,
+            total: cartTotal(),
+            items: CART.map(function (c) {
+              return { id: c.id, name: c.name, price: c.price, qty: c.qty, note: c.note || '' };
+            })
+          });
+        }
+        saveHeldBills();
+        CART = (hb.items || []).map(function (it) {
+          return { id: it.id, name: it.name, price: it.price, qty: it.qty, note: it.note || '' };
+        });
+        $('table-no').value = hb.label || '';
+        setPayment(hb.payment || 'ເງິນສົດ');
+        closeModal('held-bills-modal');
+        renderBill();
+        renderGrid();
+        toast('ເປີດບິນ "' + hb.label + '" ແລ້ວ');
+      }
+    });
+  });
+}
+
+if ($('hold-bill-btn')) {
+  $('hold-bill-btn').addEventListener('click', holdCurrentBill);
+}
+
+if ($('held-bills-btn')) {
+  $('held-bills-btn').addEventListener('click', function () {
+    renderHeldBillsModal();
+    openModal('held-bills-modal');
+  });
 }
 
 function renderBill() {
@@ -1275,6 +1484,7 @@ function renderBill() {
   $('checkout-btn').disabled = !CART.length;
   $('checkout-btn').textContent = 'ຊຳລະເງິນ ' + kip(total);
   $('clear-cart-btn').disabled = !CART.length;
+  updateHeldBadge();
 
   var tag = $('cart-tag');
   tag.textContent = pieces;
@@ -1289,6 +1499,9 @@ function renderBill() {
   }
 
   box.innerHTML = CART.map(function (c, i) {
+    var noteHtml = c.note
+      ? '<button type="button" class="bi-note-tag has-note" data-act="note" data-i="' + i + '">✎ ' + esc(c.note) + '</button>'
+      : '<button type="button" class="bi-note-tag" data-act="note" data-i="' + i + '">+ ໝາຍເຫດ</button>';
     return '<div class="bi">'
       + '<span class="bi-name">' + esc(c.name) + ' <i>×' + c.qty + '</i></span>'
       + '<span class="bi-total">' + kip(c.price * c.qty) + '</span>'
@@ -1298,13 +1511,19 @@ function renderBill() {
       + '<b>' + c.qty + '</b>'
       + '<button type="button" data-act="plus" data-i="' + i + '" aria-label="ເພີ່ມຈຳນວນ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>'
       + '<button type="button" class="rm" data-act="remove" data-i="' + i + '" aria-label="ເອົາອອກ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
-      + '</span></div>';
+      + '</span>'
+      + '<div class="bi-note-row">' + noteHtml + '</div>'
+      + '</div>';
   }).join('');
 
   box.querySelectorAll('button[data-act]').forEach(function (b) {
     b.addEventListener('click', function () {
       var i = Number(b.dataset.i);
       var act = b.dataset.act;
+      if (act === 'note') {
+        openItemNoteModal(i);
+        return;
+      }
       if (act === 'plus') {
         CART[i].qty++;
       } else if (act === 'minus') {
@@ -1425,8 +1644,10 @@ if ($('quick-cash')) {
 
 $('checkout-btn').addEventListener('click', openCheckoutModal);
 
-function completeCheckout(shouldPrint) {
-  if (!CART.length) return;
+var PENDING_PRINT_ORDER = null;
+
+function buildPendingOrder() {
+  if (!CART.length) return null;
   var total = cartTotal();
   var net = total / (1 + VAT_RATE);
   var vatAmt = total - net;
@@ -1435,39 +1656,44 @@ function completeCheckout(shouldPrint) {
 
   if (isCash && received < total) {
     toast('ຈຳນວນເງິນທີ່ຮັບມາບໍ່ພໍ', 'err');
-    return;
+    return null;
   }
 
   var change = Math.max(0, received - total);
   var table = $('table-no').value.trim() || 'ຝາກກັບບ້ານ / ບໍ່ລະບຸ';
   var nowIso = new Date().toISOString();
   var orderNo = 'INV-' + Date.now().toString().slice(-6);
-  var itemsCopy = CART.map(function (c) { return { id: c.id, name: c.name, price: c.price, qty: c.qty }; });
+  var itemsCopy = CART.map(function (c) {
+    var displayName = c.note ? (c.name + ' [' + c.note + ']') : c.name;
+    return { id: c.id, name: displayName, baseName: c.name, note: c.note || '', price: c.price, qty: c.qty };
+  });
 
-  var activeChkBtn = shouldPrint ? $('chk-confirm-print') : $('chk-confirm-no-print');
-  var otherChkBtn = shouldPrint ? $('chk-confirm-no-print') : $('chk-confirm-print');
-  setBtnLoading(activeChkBtn, true, 'ກຳລັງບັນທຶກບິນ…');
-  if (otherChkBtn) otherChkBtn.disabled = true;
+  return {
+    orderId: orderNo,
+    time: nowIso,
+    table: table,
+    payment: PAYMENT,
+    isCash: isCash,
+    total: total,
+    net: net,
+    vatAmt: vatAmt,
+    received: received,
+    change: change,
+    cashier: ME ? (ME.name || ME.username) : 'admin',
+    items: itemsCopy
+  };
+}
+
+function persistOrderToDb(ord, activeBtn, otherBtn, onAfterSave) {
+  setBtnLoading(activeBtn, true, 'ກຳລັງບັນທຶກບິນ…');
+  if (otherBtn) otherBtn.disabled = true;
 
   var finalizeUI = function () {
-    closeModal('checkout-modal');
-    setBtnLoading(activeChkBtn, false);
-    if (otherChkBtn) otherChkBtn.disabled = false;
+    setBtnLoading(activeBtn, false);
+    if (otherBtn) otherBtn.disabled = false;
+    if (onAfterSave) onAfterSave();
 
-    if (shouldPrint) {
-      printReceipt({
-        orderId: orderNo,
-        time: nowIso,
-        table: table,
-        payment: PAYMENT,
-        total: total,
-        received: received,
-        change: change,
-        items: itemsCopy
-      });
-    }
-
-    toast('ບັນທຶກບິນ ' + orderNo + ' ສຳເລັດແລ້ວ');
+    toast('ບັນທຶກບິນ ' + ord.orderId + ' ສຳເລັດແລ້ວ');
     CART = [];
     $('table-no').value = '';
     renderBill();
@@ -1477,41 +1703,41 @@ function completeCheckout(shouldPrint) {
 
   if (!IS_ONLINE || !SUPABASE_CLIENT) {
     DEMO_ORDERS.unshift({
-      orderId: orderNo,
-      time: nowIso,
+      orderId: ord.orderId,
+      time: ord.time,
       dateYmd: ymd(new Date()),
-      table: table,
-      payment: PAYMENT,
-      total: total,
-      received: received,
-      change: change,
-      cashier: ME ? (ME.name || ME.username) : 'admin',
-      items: itemsCopy
+      table: ord.table,
+      payment: ord.payment,
+      total: ord.total,
+      received: ord.received,
+      change: ord.change,
+      cashier: ord.cashier,
+      items: ord.items
     });
     finalizeUI();
     return;
   }
 
   var orderPayload = {
-    order_number: orderNo,
-    subtotal: total,
+    order_number: ord.orderId,
+    subtotal: ord.total,
     discount: 0,
     vat_rate: SHOP_INFO.vatRate,
-    vat_amount: Number(vatAmt.toFixed(2)),
-    total_amount: total,
-    received_amount: received,
-    change_amount: change,
-    payment_method: isCash ? 'cash' : 'transfer',
-    cashier_name: ME ? (ME.name || ME.username) : 'admin',
-    notes: table,
-    created_at: nowIso
+    vat_amount: Number(ord.vatAmt.toFixed(2)),
+    total_amount: ord.total,
+    received_amount: ord.received,
+    change_amount: ord.change,
+    payment_method: ord.isCash ? 'cash' : 'transfer',
+    cashier_name: ord.cashier,
+    notes: ord.table,
+    created_at: ord.time
   };
 
   SUPABASE_CLIENT.from('orders').insert([orderPayload]).select().single()
     .then(function (ordRes) {
       if (ordRes.error) throw ordRes.error;
       var newOrdId = ordRes.data.id;
-      var lineItems = itemsCopy.map(function (it) {
+      var lineItems = ord.items.map(function (it) {
         return {
           order_id: newOrdId,
           product_id: String(it.id).indexOf('p-') === 0 ? null : it.id,
@@ -1529,14 +1755,72 @@ function completeCheckout(shouldPrint) {
     })
     .catch(function (err) {
       console.error(err);
-      setBtnLoading(activeChkBtn, false);
-      if (otherChkBtn) otherChkBtn.disabled = false;
+      setBtnLoading(activeBtn, false);
+      if (otherBtn) otherBtn.disabled = false;
       toast('ບັນທຶກບິນລົ້ມເຫຼວ: ' + (err.message || err), 'err');
     });
 }
 
-$('chk-confirm-print').addEventListener('click', function () { completeCheckout(true); });
-$('chk-confirm-no-print').addEventListener('click', function () { completeCheckout(false); });
+function openPrintConfirmModal(ord) {
+  if (!ord) return;
+  if ($('pc-order-no')) $('pc-order-no').textContent = '#' + ord.orderId;
+  if ($('pc-total')) $('pc-total').textContent = kip(ord.total);
+  openModal('print-confirm-modal');
+}
+
+function startPrintBeforeSave() {
+  var ord = buildPendingOrder();
+  if (!ord) return;
+  PENDING_PRINT_ORDER = ord;
+  closeModal('checkout-modal');
+
+  // Print FIRST without saving; once print dialog closes, ask user to confirm Save or Cancel
+  var shown = false;
+  var showConfirm = function () {
+    if (shown) return;
+    shown = true;
+    window.removeEventListener('afterprint', showConfirm);
+    if (PENDING_PRINT_ORDER) openPrintConfirmModal(PENDING_PRINT_ORDER);
+  };
+  window.addEventListener('afterprint', showConfirm);
+  printReceipt(ord);
+  // Fallback for browsers where window.print() is synchronous
+  setTimeout(showConfirm, 250);
+}
+
+$('chk-confirm-print').addEventListener('click', startPrintBeforeSave);
+$('chk-confirm-no-print').addEventListener('click', function () {
+  var ord = buildPendingOrder();
+  if (!ord) return;
+  persistOrderToDb(ord, $('chk-confirm-no-print'), $('chk-confirm-print'), function () {
+    closeModal('checkout-modal');
+  });
+});
+
+if ($('pc-save-btn')) {
+  $('pc-save-btn').addEventListener('click', function () {
+    if (!PENDING_PRINT_ORDER) return;
+    var ord = PENDING_PRINT_ORDER;
+    persistOrderToDb(ord, $('pc-save-btn'), $('pc-cancel-btn'), function () {
+      PENDING_PRINT_ORDER = null;
+      closeModal('print-confirm-modal');
+    });
+  });
+}
+
+if ($('pc-cancel-btn')) {
+  $('pc-cancel-btn').addEventListener('click', function () {
+    PENDING_PRINT_ORDER = null;
+    closeModal('print-confirm-modal');
+    toast('ຍົກເລີກແລ້ວ — ຍັງບໍ່ໄດ້ບັນທຶກບິນລົງຖານຂໍ້ມູນ');
+  });
+}
+
+if ($('pc-reprint-btn')) {
+  $('pc-reprint-btn').addEventListener('click', function () {
+    if (PENDING_PRINT_ORDER) printReceipt(PENDING_PRINT_ORDER);
+  });
+}
 
 /* ---------- ພິມໃບບິນ (Lao Tax Invoice Thermal Receipt) ---------- */
 function num2(n) {
@@ -1596,8 +1880,10 @@ function printReceipt(ord) {
 
   $('p-items').innerHTML = items.map(function (it) {
     var lineTotal = Number(it.price || 0) * Number(it.qty || 1);
+    var rawName = String(it.name || '');
+    var itemName = (it.baseName || rawName).replace(/\s*\[[^\]]+\]$/, '').trim() || rawName;
     return '<div class="p-item">'
-      + '<div class="p-item-name">- ' + esc(it.name) + '</div>'
+      + '<div class="p-item-name">- ' + esc(itemName) + '</div>'
       + '<div class="p-item-calc"><span>ລາຄາ ' + num2(it.price) + ' x ' + it.qty + '</span><span>' + num2(lineTotal) + '</span></div>'
       + '</div>';
   }).join('');
@@ -2301,33 +2587,89 @@ function dropMissingFromCart() {
 
 /* ---------- ພາບລວມ (Dashboard Analytics) ---------- */
 var DASH_RANGE = '7d';
+var DASH_DATE = ymd(new Date());
 var DASH_ORDERS = [];
 var LOADING_DASH = false;
+
+function dmyOf(ymdStr) {
+  if (!ymdStr || ymdStr.length < 10) return ymdStr || '';
+  return ymdStr.slice(8, 10) + '/' + ymdStr.slice(5, 7) + '/' + ymdStr.slice(0, 4);
+}
+
+function syncDashRangeUI() {
+  var todayStr = ymd(new Date());
+  if ($('dash-ranges')) {
+    $('dash-ranges').querySelectorAll('button[data-range]').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.range === DASH_RANGE);
+    });
+  }
+  if ($('dash-date')) {
+    $('dash-date').max = todayStr;
+    $('dash-date').value = DASH_DATE || todayStr;
+  }
+  if ($('dash-next')) {
+    var cur = DASH_DATE || todayStr;
+    $('dash-next').disabled = (DASH_RANGE !== 'day' && DASH_RANGE !== 'today') || cur >= todayStr;
+  }
+}
 
 if ($('dash-ranges')) {
   $('dash-ranges').querySelectorAll('button[data-range]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       DASH_RANGE = btn.dataset.range;
-      $('dash-ranges').querySelectorAll('button').forEach(function (b) {
-        b.classList.toggle('on', b.dataset.range === DASH_RANGE);
-      });
+      if (DASH_RANGE === 'today') DASH_DATE = ymd(new Date());
       loadDashboard(DASH_RANGE);
     });
+  });
+}
+
+if ($('dash-date')) {
+  $('dash-date').addEventListener('change', function () {
+    if (!this.value) return;
+    DASH_DATE = this.value;
+    DASH_RANGE = (DASH_DATE === ymd(new Date())) ? 'today' : 'day';
+    loadDashboard(DASH_RANGE);
+  });
+}
+
+if ($('dash-prev')) {
+  $('dash-prev').addEventListener('click', function () {
+    var base = (DASH_RANGE === 'day' || DASH_RANGE === 'today') && DASH_DATE ? DASH_DATE : ymd(new Date());
+    DASH_DATE = shiftYmd(base, -1);
+    DASH_RANGE = 'day';
+    loadDashboard('day');
+  });
+}
+
+if ($('dash-next')) {
+  $('dash-next').addEventListener('click', function () {
+    var todayStr = ymd(new Date());
+    var base = (DASH_RANGE === 'day' || DASH_RANGE === 'today') && DASH_DATE ? DASH_DATE : todayStr;
+    var nextDay = shiftYmd(base, 1);
+    if (nextDay > todayStr) nextDay = todayStr;
+    DASH_DATE = nextDay;
+    DASH_RANGE = (DASH_DATE === todayStr) ? 'today' : 'day';
+    loadDashboard(DASH_RANGE);
   });
 }
 
 function getDashRangeBounds(range) {
   var todayStr = ymd(new Date());
   if (range === 'today') {
-    return { startYmd: todayStr, endYmd: todayStr, label: 'ມື້ນີ້ (' + laoDate(todayStr) + ')' };
+    DASH_DATE = todayStr;
+    return { startYmd: todayStr, endYmd: todayStr, label: 'ມື້ນີ້ • ' + dmyOf(todayStr) + ' (' + laoDate(todayStr) + ')' };
+  }
+  if (range === 'day') {
+    var d = DASH_DATE || todayStr;
+    return { startYmd: d, endYmd: d, label: 'ວັນທີ ' + dmyOf(d) + ' (' + laoDate(d) + ')' };
   }
   if (range === '7d') {
     var s7 = shiftYmd(todayStr, -6);
-    return { startYmd: s7, endYmd: todayStr, label: '7 ມື້ຫຼ້າສຸດ (' + s7 + ' ຫາ ' + todayStr + ')' };
+    return { startYmd: s7, endYmd: todayStr, label: '7 ມື້ຫຼ້າສຸດ (' + dmyOf(s7) + ' ຫາ ' + dmyOf(todayStr) + ')' };
   }
   if (range === '30d') {
     var s30 = shiftYmd(todayStr, -29);
-    return { startYmd: s30, endYmd: todayStr, label: '30 ມື້ຫຼ້າສຸດ (' + s30 + ' ຫາ ' + todayStr + ')' };
+    return { startYmd: s30, endYmd: todayStr, label: '30 ມື້ຫຼ້າສຸດ (' + dmyOf(s30) + ' ຫາ ' + dmyOf(todayStr) + ')' };
   }
   return { startYmd: '', endYmd: todayStr, label: 'ຂໍ້ມູນທັງໝົດໃນລະບົບ' };
 }
@@ -2335,6 +2677,7 @@ function getDashRangeBounds(range) {
 function loadDashboard(range) {
   DASH_RANGE = range || DASH_RANGE || '7d';
   var bounds = getDashRangeBounds(DASH_RANGE);
+  syncDashRangeUI();
   if ($('dash-range-label')) $('dash-range-label').textContent = bounds.label;
 
   if (!IS_ONLINE || !SUPABASE_CLIENT) {
@@ -2358,16 +2701,16 @@ function loadDashboard(range) {
     query = query.limit(1000);
   }
 
-  var want = DASH_RANGE;
+  var wantKey = DASH_RANGE + ':' + (DASH_DATE || '');
   return query.then(function (res) {
-    if (want !== DASH_RANGE) return;
+    if (wantKey !== DASH_RANGE + ':' + (DASH_DATE || '')) return;
     if (res.error) throw res.error;
     DASH_ORDERS = (res.data || []).map(mapSupabaseOrder);
   }).catch(function (err) {
     console.error(err);
-    if (want === DASH_RANGE) toast('ໂຫຼດຂໍ້ມູນ Dashboard ບໍ່ສຳເລັດ', 'err');
+    if (wantKey === DASH_RANGE + ':' + (DASH_DATE || '')) toast('ໂຫຼດຂໍ້ມູນ Dashboard ບໍ່ສຳເລັດ', 'err');
   }).finally(function () {
-    if (want !== DASH_RANGE) return;
+    if (wantKey !== DASH_RANGE + ':' + (DASH_DATE || '')) return;
     LOADING_DASH = false;
     renderDashboard();
   });
@@ -2433,7 +2776,8 @@ function renderDashboard() {
       var line = Number(it.price || 0) * qty;
       totalItems += qty;
 
-      var pName = it.name || 'ບໍ່ລະບຸ';
+      var rawPName = String(it.name || 'ບໍ່ລະບຸ');
+      var pName = rawPName.replace(/\s*\[[^\]]+\]$/, '').trim() || rawPName;
       if (!byProduct[pName]) byProduct[pName] = { name: pName, qty: 0, total: 0 };
       byProduct[pName].qty += qty;
       byProduct[pName].total += line;
@@ -2489,13 +2833,20 @@ function renderDashboard() {
       var d = byDay[k] || { total: 0, count: 0 };
       var pct = Math.max(d.total > 0 ? 6 : 0, Math.round((d.total / maxDay) * 100));
       var shortLbl = k.slice(8, 10) + '/' + k.slice(5, 7);
-      var tip = k + ': ' + kip(d.total) + ' (' + d.count + ' ບິນ)';
-      return '<div class="dash-bar-col" title="' + esc(tip) + '">'
+      var tip = dmyOf(k) + ': ' + kip(d.total) + ' (' + d.count + ' ບິນ) — ຄລິກເພື່ອເບິ່ງສະເພາະມື້ນີ້';
+      return '<div class="dash-bar-col" data-day="' + esc(k) + '" title="' + esc(tip) + '">'
         + '<span class="dash-bar-val">' + (d.total > 0 ? shortKip(d.total) : '') + '</span>'
         + '<div class="dash-bar-track"><div class="dash-bar-fill" style="height:' + pct + '%"></div></div>'
         + '<span class="dash-bar-lbl">' + esc(shortLbl) + '</span>'
         + '</div>';
     }).join('') + '</div>';
+    trendEl.querySelectorAll('.dash-bar-col[data-day]').forEach(function (col) {
+      col.addEventListener('click', function () {
+        DASH_DATE = col.dataset.day;
+        DASH_RANGE = (DASH_DATE === ymd(new Date())) ? 'today' : 'day';
+        loadDashboard(DASH_RANGE);
+      });
+    });
   }
 
   // 3. Payment Method Donut Chart
@@ -2651,29 +3002,38 @@ if ($('login-form')) $('login-form').reset();
 showTab('pos');
 renderBill();
 
-/* ---------- ທີມເທດສະການ (Christmas & Happy New Year) ---------- */
+/* ---------- ທີມເທດສະການ (Christmas, Happy New Year & ບຸນປີໃໝ່ລາວ) ---------- */
 (function initFestiveThemes() {
   var xmasChk = $('cfg-xmas-theme');
   var nyChk = $('cfg-ny-theme');
+  var pimaiChk = $('cfg-pimai-theme');
 
-  var nyOn = localStorage.getItem('pos_ny_theme') === 'true';
-  var xmasOn = nyOn ? false : (localStorage.getItem('pos_xmas_theme') !== 'false');
+  var pimaiOn = localStorage.getItem('pos_pimai_theme') === 'true';
+  var nyOn = pimaiOn ? false : (localStorage.getItem('pos_ny_theme') === 'true');
+  var xmasOn = (pimaiOn || nyOn) ? false : (localStorage.getItem('pos_xmas_theme') !== 'false');
+
+  function saveThemes() {
+    try {
+      localStorage.setItem('pos_xmas_theme', String(xmasOn));
+      localStorage.setItem('pos_ny_theme', String(nyOn));
+      localStorage.setItem('pos_pimai_theme', String(pimaiOn));
+    } catch (e) {}
+  }
 
   function applyThemes() {
     document.body.classList.toggle('xmas-theme', xmasOn);
     document.body.classList.toggle('ny-theme', nyOn);
+    document.body.classList.toggle('pimai-theme', pimaiOn);
     if (xmasChk) xmasChk.checked = xmasOn;
     if (nyChk) nyChk.checked = nyOn;
+    if (pimaiChk) pimaiChk.checked = pimaiOn;
   }
 
   if (xmasChk) {
     xmasChk.addEventListener('change', function () {
       xmasOn = !!this.checked;
-      if (xmasOn) nyOn = false;
-      try {
-        localStorage.setItem('pos_xmas_theme', String(xmasOn));
-        localStorage.setItem('pos_ny_theme', String(nyOn));
-      } catch (e) {}
+      if (xmasOn) { nyOn = false; pimaiOn = false; }
+      saveThemes();
       applyThemes();
       toast(xmasOn ? 'ເປີດທີມ Christmas 🎄 Merry Christmas!' : 'ປິດທີມ Christmas ແລ້ວ');
     });
@@ -2682,17 +3042,168 @@ renderBill();
   if (nyChk) {
     nyChk.addEventListener('change', function () {
       nyOn = !!this.checked;
-      if (nyOn) xmasOn = false;
-      try {
-        localStorage.setItem('pos_ny_theme', String(nyOn));
-        localStorage.setItem('pos_xmas_theme', String(xmasOn));
-      } catch (e) {}
+      if (nyOn) { xmasOn = false; pimaiOn = false; }
+      saveThemes();
       applyThemes();
       toast(nyOn ? 'ເປີດທີມປີໃໝ່ 🎆 Happy New Year!' : 'ປິດທີມປີໃໝ່ແລ້ວ');
     });
   }
 
+  if (pimaiChk) {
+    pimaiChk.addEventListener('change', function () {
+      pimaiOn = !!this.checked;
+      if (pimaiOn) { xmasOn = false; nyOn = false; }
+      saveThemes();
+      applyThemes();
+      toast(pimaiOn ? 'ເປີດທີມບຸນປີໃໝ່ລາວ 🌼 ສະບາຍດີປີໃໝ່ລາວ!' : 'ປິດທີມບຸນປີໃໝ່ລາວແລ້ວ');
+    });
+  }
+
   applyThemes();
+})();
+
+/* ---------- ດອກຈຳປາ & ດອກຄູນປິວ (Lao New Year Dok Champa Effect) ---------- */
+(function initLaoNewYearFlowers() {
+  var canvas = $('pimai-canvas');
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+  var fxChk = $('cfg-pimai-fx');
+
+  var enabled = localStorage.getItem('pos_pimai_fx') === 'true';
+  var rafId = null;
+  var items = [];
+  var W = 0, H = 0;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function createItem(randomY) {
+    var roll = Math.random();
+    var kind = roll < 0.42 ? 'champa' : (roll < 0.80 ? 'khoun' : 'drop');
+    return {
+      kind: kind,
+      x: Math.random() * (W || window.innerWidth),
+      y: randomY ? Math.random() * (H || window.innerHeight) : -24,
+      size: kind === 'champa' ? (8 + Math.random() * 6.5) : (kind === 'khoun' ? (4.5 + Math.random() * 4) : (2.6 + Math.random() * 2.5)),
+      vy: kind === 'drop' ? (1.1 + Math.random() * 1.4) : (0.48 + Math.random() * 0.85),
+      vx: (Math.random() - 0.5) * 0.5,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.025,
+      sway: Math.random() * Math.PI * 2,
+      swaySpeed: 0.01 + Math.random() * 0.018,
+      alpha: kind === 'drop' ? (0.45 + Math.random() * 0.35) : (0.78 + Math.random() * 0.22)
+    };
+  }
+
+  function initItems() {
+    var count = Math.min(46, Math.max(24, Math.floor((window.innerWidth || 1200) / 34)));
+    items = [];
+    for (var i = 0; i < count; i++) items.push(createItem(true));
+  }
+
+  function drawDokChampa(s) {
+    // 5 creamy-white petals with warm golden-yellow center (Authentic Lao Dok Champa)
+    ctx.shadowColor = 'rgba(13, 74, 79, 0.24)';
+    ctx.shadowBlur = 4;
+    for (var p = 0; p < 5; p++) {
+      ctx.save();
+      ctx.rotate((Math.PI * 2 * p) / 5);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-s * 0.42, -s * 0.25, -s * 0.52, -s * 0.92, 0, -s * 1.05);
+      ctx.bezierCurveTo(s * 0.48, -s * 0.92, s * 0.38, -s * 0.28, 0, 0);
+      var grad = ctx.createRadialGradient(0, -s * 0.12, s * 0.05, 0, -s * 0.55, s * 0.95);
+      grad.addColorStop(0, '#f7c831');
+      grad.addColorStop(0.32, '#fff0a8');
+      grad.addColorStop(0.65, '#fffdf7');
+      grad.addColorStop(1, '#ffffff');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#e89d0c';
+    ctx.fill();
+  }
+
+  function drawDokKhounPetal(s) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 0.62, s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#f5c428';
+    ctx.fill();
+  }
+
+  function drawWaterDrop(s) {
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 1.4);
+    ctx.bezierCurveTo(s, -s * 0.2, s, s, 0, s);
+    ctx.bezierCurveTo(-s, s, -s, -s * 0.2, 0, -s * 1.4);
+    ctx.fillStyle = 'rgba(72, 198, 224, 0.78)';
+    ctx.fill();
+  }
+
+  function tick() {
+    if (!enabled) {
+      ctx.clearRect(0, 0, W, H);
+      rafId = null;
+      return;
+    }
+    if (!document.hidden) {
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        it.sway += it.swaySpeed;
+        it.x += it.vx + Math.sin(it.sway) * (it.kind === 'drop' ? 0.15 : 0.65);
+        it.y += it.vy;
+        it.rot += it.vrot;
+
+        if (it.y > H + 26) {
+          it.y = -22;
+          it.x = Math.random() * W;
+        }
+        if (it.x > W + 26) it.x = -22;
+        if (it.x < -26) it.x = W + 22;
+
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        if (it.kind !== 'drop') ctx.rotate(it.rot);
+        ctx.globalAlpha = it.alpha;
+        if (it.kind === 'champa') drawDokChampa(it.size);
+        else if (it.kind === 'khoun') drawDokKhounPetal(it.size);
+        else drawWaterDrop(it.size);
+        ctx.restore();
+      }
+    }
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function start() {
+    resize();
+    if (!items.length) initItems();
+    if (!rafId && enabled) rafId = window.requestAnimationFrame(tick);
+  }
+
+  if (fxChk) {
+    fxChk.checked = enabled;
+    fxChk.addEventListener('change', function () {
+      enabled = !!this.checked;
+      try { localStorage.setItem('pos_pimai_fx', String(enabled)); } catch (e) {}
+      if (enabled) {
+        start();
+        toast('ເປີດດອກຈຳປາ & ດອກຄູນປິວ 🌸🌼 ສະບາຍດີປີໃໝ່ລາວ!');
+      } else {
+        ctx.clearRect(0, 0, W, H);
+        toast('ປິດເອັບເຟັກດອກຈຳປາແລ້ວ');
+      }
+    });
+  }
+
+  window.addEventListener('resize', resize);
+  if (enabled) start();
 })();
 
 /* ---------- ດອກໄມ້ໄຟ & ກະດາດສີສະຫຼອງປີໃໝ່ (New Year Fireworks) ---------- */
